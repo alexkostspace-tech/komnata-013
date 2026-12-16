@@ -1,26 +1,26 @@
 using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-[RequireComponent(typeof(CharacterController))]
 public class Room013FirstPerson : MonoBehaviour
 {
     [Header("Mobile adventure controls")]
-    public float moveSpeed = 2.15f;
     public float lookSensitivity = 0.16f;
     public float stopDistance = 0.22f;
     public float interactionDistance = 1.35f;
 
-    CharacterController motor;
+    NavMeshAgent agent;
     Transform view;
     Camera activeCamera;
     Vector2 touchStart;
     Vector2 touchLast;
     int activeFinger = -1;
     bool gestureMoved;
-    Vector3 moveTarget;
-    bool moving;
     Component pendingInteraction;
     float pitch = 14f;
-    float verticalSpeed;
     float messageUntil;
     string message = "Осмотритесь. Коснитесь пола, чтобы пройти, и предмета, чтобы изучить его.";
     int found;
@@ -35,15 +35,16 @@ public class Room013FirstPerson : MonoBehaviour
 
     void Awake()
     {
-        motor = GetComponent<CharacterController>();
+        agent = GetComponent<NavMeshAgent>();
         activeCamera = GetComponentInChildren<Camera>();
-        if (activeCamera == null)
+        if (activeCamera == null || agent == null)
         {
-            Debug.LogError("Room013: player camera is missing.");
+            Debug.LogError("Room013: player camera or NavMeshAgent is missing.");
             enabled = false;
             return;
         }
 
+        EnhancedTouchSupport.Enable();
         view = activeCamera.transform;
         activeCamera.enabled = true;
         activeCamera.rect = new Rect(0f, 0f, 1f, 1f);
@@ -55,10 +56,19 @@ public class Room013FirstPerson : MonoBehaviour
         lastScreenHeight = Screen.height;
         view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
 
+        agent.updateRotation = true;
+        agent.updateUpAxis = true;
+        agent.isStopped = true;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = false;
         messageUntil = Time.time + 8f;
-        Debug.Log("Room013: mobile tap-and-swipe controls ready. Screen=" + Screen.width + "x" + Screen.height);
+        Debug.Log("Room013: Input System Enhanced Touch + NavMesh movement ready. Screen=" + Screen.width + "x" + Screen.height);
+    }
+
+    void OnDestroy()
+    {
+        if (EnhancedTouchSupport.enabled)
+            EnhancedTouchSupport.Disable();
     }
 
     void Update()
@@ -74,42 +84,42 @@ public class Room013FirstPerson : MonoBehaviour
         }
 
         HandleTouch();
-        MoveToTarget();
+        UpdateNavigation();
     }
 
     void HandleTouch()
     {
-        for (int i = 0; i < Input.touchCount; i++)
+        foreach (var touch in Touch.activeTouches)
         {
-            Touch touch = Input.GetTouch(i);
+            int fingerId = touch.finger.index;
+            Vector2 position = touch.screenPosition;
 
             if (touch.phase == TouchPhase.Began && activeFinger < 0)
             {
-                activeFinger = touch.fingerId;
-                touchStart = touch.position;
-                touchLast = touch.position;
+                activeFinger = fingerId;
+                touchStart = position;
+                touchLast = position;
                 gestureMoved = false;
             }
-            else if (touch.fingerId == activeFinger)
+            else if (fingerId == activeFinger)
             {
                 if (touch.phase == TouchPhase.Moved)
                 {
-                    Vector2 delta = touch.position - touchLast;
-                    if ((touch.position - touchStart).sqrMagnitude > 20f * 20f)
+                    Vector2 delta = position - touchLast;
+                    if ((position - touchStart).sqrMagnitude > 20f * 20f)
                         gestureMoved = true;
 
                     if (gestureMoved)
                     {
-                        moving = false;
-                        pendingInteraction = null;
+                        StopNavigation();
                         Look(delta.x * lookSensitivity, delta.y * lookSensitivity);
                     }
-                    touchLast = touch.position;
+                    touchLast = position;
                 }
                 else if (touch.phase == TouchPhase.Ended)
                 {
-                    if (!gestureMoved && (touch.position - touchStart).sqrMagnitude < 20f * 20f)
-                        HandleTap(touch.position);
+                    if (!gestureMoved && (position - touchStart).sqrMagnitude < 20f * 20f)
+                        HandleTap(position);
                     activeFinger = -1;
                 }
                 else if (touch.phase == TouchPhase.Canceled)
@@ -145,15 +155,36 @@ public class Room013FirstPerson : MonoBehaviour
 
         if (hit.collider.gameObject.name == "Floor")
         {
-            moving = true;
             pendingInteraction = null;
-            moveTarget = hit.point;
-            moveTarget.y = transform.position.y;
+            MoveTo(hit.point);
             ShowMessage(" ");
             return;
         }
 
         ShowMessage("Это пока нельзя осмотреть.");
+    }
+
+    void MoveTo(Vector3 destination)
+    {
+        if (!agent.isOnNavMesh)
+        {
+            ShowMessage("Навигация ещё не готова. Попробуйте немного позже.");
+            return;
+        }
+
+        if (NavMesh.SamplePosition(destination, out NavMeshHit navHit, 1.5f, NavMesh.AllAreas))
+        {
+            agent.isStopped = false;
+            if (!agent.SetDestination(navHit.position))
+            {
+                StopNavigation();
+                ShowMessage("Не удалось построить маршрут.");
+            }
+        }
+        else
+        {
+            ShowMessage("Туда нельзя пройти.");
+        }
     }
 
     void ApproachObject(Transform target, Component interaction)
@@ -167,51 +198,48 @@ public class Room013FirstPerson : MonoBehaviour
         }
 
         flatDirection.Normalize();
-        moveTarget = target.position - flatDirection * interactionDistance;
-        moveTarget.y = transform.position.y;
-        pendingInteraction = interaction;
-        moving = true;
-    }
-
-    void MoveToTarget()
-    {
-        Vector3 gravity = Vector3.up * verticalSpeed;
-        if (motor.isGrounded) verticalSpeed = -1f;
-        else verticalSpeed -= 18f * Time.deltaTime;
-
-        if (!moving)
+        Vector3 desiredPoint = target.position - flatDirection * interactionDistance;
+        if (!NavMesh.SamplePosition(desiredPoint, out NavMeshHit navHit, 2f, NavMesh.AllAreas))
         {
-            motor.Move(gravity * Time.deltaTime);
+            ShowMessage("К этому предмету сейчас не подобраться.");
             return;
         }
 
-        Vector3 offset = moveTarget - transform.position;
-        offset.y = 0f;
-        float distance = offset.magnitude;
+        pendingInteraction = interaction;
+        MoveTo(navHit.position);
+    }
 
-        if (distance <= stopDistance)
+    void UpdateNavigation()
+    {
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh || agent.isStopped)
+            return;
+
+        if (agent.pathPending) return;
+
+        if (agent.pathStatus == NavMeshPathStatus.PathInvalid)
         {
-            moving = false;
+            StopNavigation();
+            pendingInteraction = null;
+            ShowMessage("Не удалось найти свободный путь.");
+            return;
+        }
+
+        if (agent.remainingDistance <= Mathf.Max(agent.stoppingDistance, stopDistance))
+        {
+            StopNavigation();
             if (pendingInteraction != null)
             {
                 Component interaction = pendingInteraction;
                 pendingInteraction = null;
                 PerformInteraction(interaction);
             }
-            return;
         }
+    }
 
-        Vector3 direction = offset / Mathf.Max(distance, 0.001f);
-        Vector3 motion = direction * moveSpeed;
-        motor.Move((motion + gravity) * Time.deltaTime);
-
-        // Stop safely if a wall or piece of furniture blocks the direct route.
-        if (motor.velocity.sqrMagnitude < 0.015f && distance > stopDistance + 0.25f)
-        {
-            moving = false;
-            pendingInteraction = null;
-            ShowMessage("Путь перекрыт. Попробуйте выбрать точку поближе.");
-        }
+    void StopNavigation()
+    {
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+            agent.isStopped = true;
     }
 
     void PerformInteraction(Component interaction)
@@ -225,9 +253,7 @@ public class Room013FirstPerson : MonoBehaviour
 
         Room013Door door = interaction as Room013Door;
         if (door != null)
-        {
             door.TryOpen(this);
-        }
     }
 
     void Look(float dx, float dy)

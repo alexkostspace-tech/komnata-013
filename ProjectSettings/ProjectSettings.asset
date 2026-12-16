@@ -18,3 +18,4 @@ PlayerSettings:
     Android: 1
   il2cppCompilerConfiguration:
     Android: 0
+  activeInputHandler: 2

@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using Unity.AI.Navigation;
+using UnityEngine.AI;
 
 public class Room013Bootstrap : MonoBehaviour
 {
@@ -7,6 +9,7 @@ public class Room013Bootstrap : MonoBehaviour
     static readonly Color Floor = new Color(.34f,.35f,.39f);
     static readonly Color Brass = new Color(.82f,.58f,.25f);
     static Shader roomShader;
+    NavMeshSurface navigationSurface;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     static void LockPortraitOrientation()
@@ -28,12 +31,11 @@ public class Room013Bootstrap : MonoBehaviour
 
     void Start()
     {
-        // Build the world before creating the player camera, then force transforms
-        // to be synchronized before the first physics/raycast frame.
         BuildRoom();
         BuildClues();
         BuildDoor();
         BuildLighting();
+        BuildNavigation();
         BuildPlayer();
         Physics.SyncTransforms();
         Debug.Log("Room013: bootstrap complete. Renderers=" + FindObjectsOfType<Renderer>().Length);
@@ -42,10 +44,9 @@ public class Room013Bootstrap : MonoBehaviour
     static Shader GetRoomShader()
     {
         if (roomShader != null) return roomShader;
-        roomShader = Shader.Find("Unlit/Color");
-        if (roomShader == null) roomShader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (roomShader == null) roomShader = Shader.Find("Sprites/Default");
+        roomShader = Shader.Find("Universal Render Pipeline/Lit");
         if (roomShader == null) roomShader = Shader.Find("Standard");
+        if (roomShader == null) roomShader = Shader.Find("Universal Render Pipeline/Unlit");
         return roomShader;
     }
 
@@ -64,14 +65,10 @@ public class Room013Bootstrap : MonoBehaviour
         var material = new Material(shader);
         if (material.HasProperty("_Color")) material.SetColor("_Color", color);
         if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-        if (material.HasProperty("_EmissionColor"))
-        {
-            material.SetColor("_EmissionColor", color * .22f);
-            material.EnableKeyword("_EMISSION");
-        }
+        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .28f);
         renderer.sharedMaterial = material;
-        renderer.shadowCastingMode = ShadowCastingMode.Off;
-        renderer.receiveShadows = false;
+        renderer.shadowCastingMode = ShadowCastingMode.On;
+        renderer.receiveShadows = true;
     }
 
     void BuildRoom()
@@ -85,8 +82,6 @@ public class Room013Bootstrap : MonoBehaviour
         Cube("BackWallRight", new Vector3(2.35f,1.5f,-4), new Vector3(3.3f,3,.2f), Wall);
         Cube("BackWallHeader", new Vector3(0,2.85f,-4), new Vector3(1.4f,.3f,.2f), Wall);
 
-        // A contrasting wall panel and table are deliberately placed in the
-        // center of the camera view so the room cannot read as an empty screen.
         Cube("FeaturePanel", new Vector3(0,1.95f,-3.86f), new Vector3(2.4f,1.25f,.045f), new Color(.22f,.25f,.30f));
         Cube("DeskLegLeft", new Vector3(-1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));
         Cube("DeskLegRight", new Vector3(1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));
@@ -98,19 +93,38 @@ public class Room013Bootstrap : MonoBehaviour
         mirrorGlass.transform.rotation = Quaternion.Euler(0,90,0);
     }
 
+    void BuildNavigation()
+    {
+        navigationSurface = gameObject.AddComponent<NavMeshSurface>();
+        navigationSurface.collectObjects = CollectObjects.All;
+        navigationSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        navigationSurface.BuildNavMesh();
+        Debug.Log("Room013: runtime NavMesh built.");
+    }
+
     void BuildPlayer()
     {
-        // Remove any camera left by an imported scene or an earlier bootstrap.
         foreach (var oldCamera in FindObjectsOfType<Camera>()) oldCamera.enabled = false;
         foreach (var oldListener in FindObjectsOfType<AudioListener>()) oldListener.enabled = false;
 
         var player = new GameObject("Player");
-        player.transform.position = new Vector3(0,0,.35f);
+        Vector3 spawn = new Vector3(0,0,.35f);
+        if (NavMesh.SamplePosition(spawn, out NavMeshHit spawnHit, 2f, NavMesh.AllAreas))
+            spawn = spawnHit.position;
+        player.transform.position = spawn;
         player.transform.rotation = Quaternion.Euler(0,180,0);
-        var controller = player.AddComponent<CharacterController>();
-        controller.height = 1.75f;
-        controller.radius = .32f;
-        controller.center = new Vector3(0,.88f,0);
+
+        var agent = player.AddComponent<NavMeshAgent>();
+        agent.height = 1.75f;
+        agent.radius = .32f;
+        agent.baseOffset = 0f;
+        agent.speed = 2.15f;
+        agent.angularSpeed = 360f;
+        agent.acceleration = 8f;
+        agent.stoppingDistance = .18f;
+        agent.autoBraking = true;
+        agent.updateRotation = true;
+        agent.updateUpAxis = true;
 
         var cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
@@ -136,7 +150,7 @@ public class Room013Bootstrap : MonoBehaviour
 
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<Room013FirstPerson>();
-        Debug.Log("Room013: Main Camera created. Rect=" + camera.rect + " position=" + camera.transform.position);
+        Debug.Log("Room013: Main Camera and NavMeshAgent created. position=" + camera.transform.position);
     }
 
     void BuildClues()
@@ -176,7 +190,6 @@ public class Room013Bootstrap : MonoBehaviour
         handle.transform.localPosition = new Vector3(1.05f,1.15f,.10f);
         handle.transform.localScale = Vector3.one*.12f;
         ApplyMaterial(handle, Brass);
-        // The full door panel itself is the tap target; the handle remains visual.
     }
 
     void BuildLighting()
@@ -192,6 +205,7 @@ public class Room013Bootstrap : MonoBehaviour
         warm.color = new Color(1f,.72f,.48f);
         warm.intensity = 4f;
         warm.range = 10f;
+        warm.shadows = LightShadows.Soft;
         warm.transform.position = new Vector3(-1.5f,2.7f,-1f);
 
         var fillObject = new GameObject("ColdFillLight");
@@ -200,13 +214,15 @@ public class Room013Bootstrap : MonoBehaviour
         cold.color = new Color(.48f,.65f,1f);
         cold.intensity = 2f;
         cold.range = 8f;
+        cold.shadows = LightShadows.None;
         cold.transform.position = new Vector3(2.5f,2.4f,1.5f);
 
         var directionalObject = new GameObject("SoftRoomLight");
         var directional = directionalObject.AddComponent<Light>();
         directional.type = LightType.Directional;
         directional.color = new Color(.82f,.85f,1f);
-        directional.intensity = .65f;
+        directional.intensity = .35f;
+        directional.shadows = LightShadows.Soft;
         directional.transform.rotation = Quaternion.Euler(48f,-28f,0f);
     }
 
