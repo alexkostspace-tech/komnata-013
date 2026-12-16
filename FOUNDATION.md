@@ -40,7 +40,13 @@ Current free asset sources:
 - Poly Haven — CC0 3D models, HDRIs and PBR textures.
 - ambientCG — CC0 PBR materials and HDRIs.
 
-Potential Poly Haven props for the laboratory/interior include the Bunsen Burner, Metal Office Desk and Caged Hanging Light. They are candidates only; do not claim they are already imported.
+The build-time downloader in Tools/prepare_free_assets.py pins and verifies these Poly Haven assets:
+- Metal Office Desk — imported as a Resources FBX and used in Room 013.
+- Cassette Player — imported as a Resources FBX and used as the recorder clue prop.
+- Caged Hanging Light — imported as a Resources FBX and used in the room lighting composition.
+- Concrete Floor 02 and Yellow Plaster — downloaded as PBR map sets and assigned to floor/wall materials.
+
+The assets are fetched during the cloud build, not committed as large binary files. A source configuration is not proof that the download/import succeeded; inspect the build log and APK before calling them validated.
 
 No third-party game framework is currently approved as a complete replacement for the game's core. Do not integrate a large RPG/FPS framework merely because it includes inventory or dialogue; it must fit this specific first-person mobile mystery game.
 
