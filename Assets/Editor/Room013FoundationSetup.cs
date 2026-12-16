@@ -16,6 +16,16 @@ public static class Room013FoundationSetup
         EditorApplication.delayCall += EnsureUrpAssets;
     }
 
+    public static void EnsureUrpAssetsForBuild()
+    {
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            throw new System.InvalidOperationException("Unity Editor is still compiling or importing assets; URP setup cannot be finalized before the Android build.");
+        EnsureUrpAssets();
+        AssetDatabase.SaveAssets();
+        if (GraphicsSettings.defaultRenderPipeline == null)
+            throw new System.InvalidOperationException("URP pipeline asset was not created or assigned.");
+    }
+
     private static void EnsureUrpAssets()
     {
         if (EditorApplication.isCompiling || EditorApplication.isUpdating)
