@@ -33,3 +33,19 @@
 ## План
 
 См. [ROADMAP.md](ROADMAP.md).
+
+
+## Облачная сборка Android APK
+
+В репозитории добавлен workflow `.github/workflows/build-android.yml`. Он запускается при изменениях игровых файлов или вручную через GitHub Actions и сохраняет APK как артефакт сборки.
+
+### Что нужно для первой сборки
+
+Unity требует лицензию даже при облачной сборке. Нужно один раз подготовить Unity Personal license file и добавить его в GitHub:
+1. В GitHub открыть Settings репозитория → Secrets and variables → Actions.
+2. Создать repository secret с именем `UNITY_LICENSE`.
+3. В значение вставить содержимое Unity license file (.ulf), полученного для Unity Personal.
+4. Открыть Actions → Build Android APK (Unity 6) → Run workflow.
+5. После успешной сборки APK появится в разделе Artifacts у запуска workflow.
+
+Секрет лицензии нельзя помещать в исходники или публиковать в репозитории. До добавления секрета workflow намеренно остановится с понятной ошибкой.
