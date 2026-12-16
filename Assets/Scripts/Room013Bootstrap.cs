@@ -31,6 +31,9 @@ public class Room013Bootstrap : MonoBehaviour
 
     void Start()
     {
+        if (Room013GameProgress.Instance == null)
+            new GameObject("PersistentGameProgress").AddComponent<Room013GameProgress>();
+
         BuildRoom();
         BuildClues();
         BuildDoor();
@@ -155,12 +158,12 @@ public class Room013Bootstrap : MonoBehaviour
 
     void BuildClues()
     {
-        MakeClue("Диктофон", new Vector3(-.65f,.99f,-1.7f), "На записи слышен собственный голос. Он просит не открывать дверь.");
-        MakeClue("Фотография", new Vector3(0,.99f,-1.7f), "На снимке эта комната. На обороте написано: 013.");
-        MakeClue("Карта", new Vector3(.65f,.99f,-1.7f), "План комнаты заканчивается за стеной. Там отмечен выход.");
+        MakeClue("recorder", "Диктофон", new Vector3(-.65f,.99f,-1.7f), "На записи слышен собственный голос. Он просит не открывать дверь.");
+        MakeClue("photo", "Фотография", new Vector3(0,.99f,-1.7f), "На снимке эта комната. На обороте написано: 013.");
+        MakeClue("map", "Карта", new Vector3(.65f,.99f,-1.7f), "План комнаты заканчивается за стеной. Там отмечен выход.");
     }
 
-    void MakeClue(string title, Vector3 pos, string message)
+    void MakeClue(string id, string title, Vector3 pos, string message)
     {
         var clue = GameObject.CreatePrimitive(PrimitiveType.Cube);
         clue.name = title;
@@ -168,6 +171,7 @@ public class Room013Bootstrap : MonoBehaviour
         clue.transform.localScale = new Vector3(.32f,.06f,.24f);
         ApplyMaterial(clue, new Color(.72f,.48f,.25f));
         var interact = clue.AddComponent<Room013Clue>();
+        interact.Id = id;
         interact.Title = title;
         interact.Message = message;
     }

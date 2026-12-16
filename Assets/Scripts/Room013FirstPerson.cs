@@ -36,6 +36,11 @@ public class Room013FirstPerson : MonoBehaviour
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        if (Room013GameProgress.Instance != null)
+        {
+            found = Room013GameProgress.Instance.DiscoveredCount;
+            doorUnlocked = found >= 3;
+        }
         activeCamera = GetComponentInChildren<Camera>();
         if (activeCamera == null || agent == null)
         {
