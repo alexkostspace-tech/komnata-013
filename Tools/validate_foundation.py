@@ -45,6 +45,10 @@ def main():
 
     bootstrap = read("Assets/Scripts/Room013Bootstrap.cs")
     require("NavMeshSurface" in bootstrap and "BuildNavMesh()" in bootstrap, "Runtime NavMesh surface generation is missing.")
+    require(bootstrap.index("Physics.SyncTransforms();") < bootstrap.index("BuildNavigation();"),
+            "Physics transforms must be synchronized before NavMesh collection.")
+    require(bootstrap.index("BuildNavigation();") < bootstrap.index("BuildDoor();"),
+            "The animated exit door must not be baked as a permanent NavMesh obstacle.")
     require('Resources.Load<GameObject>("Environment/PolyHaven/" + slug + "/Model")' in bootstrap and 'SpawnAsset("metal_office_desk"' in bootstrap, "The CC0 desk model is not connected to the room.")
 
     clue = read("Assets/Scripts/Room013Clue.cs")
