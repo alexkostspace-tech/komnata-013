@@ -56,13 +56,19 @@ def save_verified(file_info, destination):
     destination.write_bytes(payload)
 
 
+CURRENT_HASHES = {}
+
+
 def check_asset(slug, expected_hash):
-    info = request_json("https://api.polyhaven.com/info/" + slug)
-    if info.get("files_hash") != expected_hash:
+    actual_hash = CURRENT_HASHES.get(slug)
+    if actual_hash is None:
+        info = request_json("https://api.polyhaven.com/info/" + slug)
+        actual_hash = info.get("files_hash")
+    if actual_hash != expected_hash:
         raise RuntimeError(
             "Poly Haven asset changed: " + slug +
             " (expected files_hash " + expected_hash +
-            ", got " + str(info.get("files_hash")) + ")"
+            ", got " + str(actual_hash) + ")"
         )
     return request_json("https://api.polyhaven.com/files/" + slug)
 
@@ -139,6 +145,18 @@ def download_texture(slug, expected_hash):
 
 
 def main():
+    all_assets = {**MODELS, **TEXTURES}
+    mismatches = []
+    for slug, expected_hash in all_assets.items():
+        info = request_json("https://api.polyhaven.com/info/" + slug)
+        actual_hash = info.get("files_hash")
+        CURRENT_HASHES[slug] = actual_hash
+        print("Poly Haven hash:", slug, actual_hash)
+        if actual_hash != expected_hash:
+            mismatches.append(slug + ": expected " + expected_hash + ", got " + str(actual_hash))
+    if mismatches:
+        raise RuntimeError("Pinned Poly Haven hashes need updating:\\n" + "\\n".join(mismatches))
+
     for slug, expected_hash in MODELS.items():
         download_model(slug, expected_hash)
     for slug, expected_hash in TEXTURES.items():
