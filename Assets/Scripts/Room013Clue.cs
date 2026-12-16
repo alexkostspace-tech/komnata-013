@@ -9,8 +9,10 @@ public class Room013Clue : MonoBehaviour
     bool inspected;
     Renderer[] cachedRenderers;
 
-    void Awake()
+    void Start()
     {
+        // Bootstrap assigns Id/Title immediately after AddComponent; Start runs after that setup.
+        // Awake ran too early and could not restore the saved inspected appearance.
         cachedRenderers = GetComponentsInChildren<Renderer>();
         if (Room013GameProgress.Instance != null && Room013GameProgress.Instance.HasDiscovered(Id))
             SetInspectedVisual();
