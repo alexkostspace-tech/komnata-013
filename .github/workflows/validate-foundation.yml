@@ -11,6 +11,7 @@ on:
       - 'Tools/**'
       - '*.md'
       - '.github/workflows/validate-foundation.yml'
+      - '.github/workflows/build-android.yml'
   pull_request:
     branches: [main]
     paths:
