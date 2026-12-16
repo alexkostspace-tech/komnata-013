@@ -33,14 +33,17 @@ public class Room013Bootstrap : MonoBehaviour
         Cube("BackWallRight", new Vector3(2.35f,1.5f,-4), new Vector3(3.3f,3,.2f), Wall);
         Cube("BackWallHeader", new Vector3(0,2.85f,-4), new Vector3(1.4f,.3f,.2f), Wall);
         Cube("Desk", new Vector3(0,.85f,-1.8f), new Vector3(2.4f,.12f,.9f), new Color(.20f,.13f,.09f));
-        Cube("MirrorFrame", new Vector3(0,1.65f,-3.82f), new Vector3(1.5f,2.1f,.12f), Brass);
-        Cube("MirrorGlass", new Vector3(0,1.65f,-3.74f), new Vector3(1.32f,1.92f,.025f), new Color(.12f,.19f,.22f));
+        var mirrorFrame = Cube("MirrorFrame", new Vector3(3.82f,1.65f,0), new Vector3(1.5f,2.1f,.12f), Brass);
+        mirrorFrame.transform.rotation = Quaternion.Euler(0,90,0);
+        var mirrorGlass = Cube("MirrorGlass", new Vector3(3.74f,1.65f,0), new Vector3(1.32f,1.92f,.025f), new Color(.12f,.19f,.22f));
+        mirrorGlass.transform.rotation = Quaternion.Euler(0,90,0);
     }
 
     void BuildPlayer()
     {
         var player = new GameObject("Player");
         player.transform.position = new Vector3(0,0,2.4f);
+        player.transform.rotation = Quaternion.Euler(0,180,0);
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.75f; controller.radius = .32f; controller.center = new Vector3(0,.88f,0);
         var cameraObject = new GameObject("Main Camera");
