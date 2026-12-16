@@ -82,7 +82,7 @@ public class Room013Bootstrap : MonoBehaviour
         door.GetComponent<Renderer>().material.color = new Color(.12f,.09f,.08f);
         var handle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         handle.name = "DoorHandle"; handle.transform.SetParent(pivot.transform);
-        handle.transform.localPosition = new Vector3(1.05f,1.15f,-.09f);
+        handle.transform.localPosition = new Vector3(1.05f,1.15f,.10f);
         handle.transform.localScale = Vector3.one*.12f;
         handle.GetComponent<Renderer>().material.color = Brass;
         var interact = handle.AddComponent<Room013Door>();
