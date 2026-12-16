@@ -50,6 +50,9 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Validate free Unity 6 foundation
+        run: python3 Tools/validate_foundation.py
+
       - name: Download pinned free CC0 assets
         run: python3 Tools/prepare_free_assets.py
 
