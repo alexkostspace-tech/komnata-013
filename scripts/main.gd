@@ -9,7 +9,7 @@ var clue_count := 0
 var found_clues: Dictionary = {}
 var door_open := false
 var hint_timer := 0.0
-var exit_door: StaticBody3D
+var exit_hinge: Node3D
 
 func _ready() -> void:
     _build_room()
@@ -110,9 +110,7 @@ func _build_objects() -> void:
     glass.material_override = _material(Color("#456070"), 0.12, 0.5)
     glass.position = Vector3(-0.075, 0, 0)
     mirror.add_child(glass)
-    exit_door = _box(self, "ExitDoor", Vector3(1.25, 2.5, 0.12), Vector3(0, 1.25, -3.86), _material(Color("#29211e")))
-    var handle := _box(self, "DoorHandle", Vector3(0.07, 0.07, 0.08), Vector3(0.43, 1.15, -3.75), brass)
-    handle.set_meta("door_handle", true)
+    _build_exit_door(_material(Color("#29211e")), brass)
     var sign_body := _box(self, "RoomNumber", Vector3(0.7, 0.28, 0.035), Vector3(0, 2.75, -3.87), dark, false)
     var sign_label := Label3D.new()
     sign_label.text = "013"
@@ -120,6 +118,50 @@ func _build_objects() -> void:
     sign_label.position = Vector3(0, 0, 0.025)
     sign_label.modulate = Color("#d5b98a")
     sign_body.add_child(sign_label)
+
+func _build_exit_door(door_mat: Material, handle_mat: Material) -> void:
+    # A real hinge pivot: the door swings from its left edge instead of rotating around its centre.
+    exit_hinge = Node3D.new()
+    exit_hinge.name = "ExitDoorHinge"
+    exit_hinge.position = Vector3(-0.625, 0.0, -3.86)
+    add_child(exit_hinge)
+
+    exit_door = StaticBody3D.new()
+    exit_door.name = "ExitDoor"
+    exit_door.position = Vector3(0.625, 1.25, 0.0)
+    exit_hinge.add_child(exit_door)
+
+    var door_mesh := MeshInstance3D.new()
+    var door_box := BoxMesh.new()
+    door_box.size = Vector3(1.25, 2.5, 0.12)
+    door_mesh.mesh = door_box
+    door_mesh.material_override = door_mat
+    exit_door.add_child(door_mesh)
+
+    var door_collision := CollisionShape3D.new()
+    var door_shape := BoxShape3D.new()
+    door_shape.size = Vector3(1.25, 2.5, 0.12)
+    door_collision.shape = door_shape
+    exit_door.add_child(door_collision)
+
+    var handle := StaticBody3D.new()
+    handle.name = "DoorHandle"
+    handle.position = Vector3(1.05, 1.15, 0.085)
+    handle.set_meta("door_handle", true)
+    exit_hinge.add_child(handle)
+
+    var handle_mesh := MeshInstance3D.new()
+    var handle_box := BoxMesh.new()
+    handle_box.size = Vector3(0.07, 0.07, 0.08)
+    handle_mesh.mesh = handle_box
+    handle_mesh.material_override = handle_mat
+    handle.add_child(handle_mesh)
+
+    var handle_collision := CollisionShape3D.new()
+    var handle_shape := BoxShape3D.new()
+    handle_shape.size = Vector3(0.12, 0.14, 0.14)
+    handle_collision.shape = handle_shape
+    handle.add_child(handle_collision)
 
 func _make_clue(clue_name: String, pos: Vector3, size: Vector3, mat: Material, clue_id: String) -> void:
     var body := _box(self, clue_name, size, pos, mat)
@@ -202,10 +244,10 @@ func try_open_door() -> void:
     if not door_open:
         show_hint("Дверь заперта. На замке три пустых деления — найди три улики.")
         return
-    if exit_door and not exit_door.is_queued_for_deletion():
+    if exit_hinge and not exit_hinge.is_queued_for_deletion():
         show_hint("Дверь открывается. За ней — темнота…")
         var tween := create_tween()
-        tween.tween_property(exit_door, "rotation:y", deg_to_rad(-82), 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+        tween.tween_property(exit_hinge, "rotation:y", deg_to_rad(-88), 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
         door_open = false
 
 func show_hint(message: String) -> void:
