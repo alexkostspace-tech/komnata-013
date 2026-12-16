@@ -1,3 +1,4 @@
+# First cloud build: GameCI CLI activates Unity Personal with repository secrets.
 name: Build Android APK (Unity 6)
 
 on:
