@@ -2,21 +2,27 @@
 using System.IO;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 public sealed class Room013PolyHavenTextureImporter : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
-        if (!assetPath.Contains("/Resources/Materials/PolyHaven/"))
+        if (!assetPath.Contains("/Resources/Materials/PolyHaven/") &&
+            !assetPath.Contains("/Resources/Environment/PolyHaven/"))
             return;
 
         var importer = (TextureImporter)assetImporter;
         string file = Path.GetFileNameWithoutExtension(assetPath).ToLowerInvariant();
 
-        if (file.Contains("nor"))
+        bool normalMap = file == "nor_gl" || file == "nor_dx" || file == "normal" ||
+                         file.Contains("_nor_gl") || file.Contains("_nor_dx") || file.Contains("_normal");
+        bool dataMap = file == "ao" || file == "arm" || file == "rough" || file == "metal" ||
+                       file == "spec" || file.Contains("_ao") || file.Contains("_arm") ||
+                       file.Contains("_rough") || file.Contains("_metal") || file.Contains("_spec");
+
+        if (normalMap)
             importer.textureType = TextureImporterType.NormalMap;
-        else if (file.Contains("rough") || file.Contains("metal") || file.Contains("ao") || file.Contains("arm") || file.Contains("spec"))
+        else if (dataMap)
             importer.sRGBTexture = false;
 
         importer.mipmapEnabled = true;
@@ -38,6 +44,7 @@ public sealed class Room013PolyHavenTextureImporter : AssetPostprocessor
         Texture normal = material.HasProperty("_BumpMap") ? material.GetTexture("_BumpMap") : null;
         Texture metallic = material.HasProperty("_MetallicGlossMap") ? material.GetTexture("_MetallicGlossMap") : null;
         float smoothness = material.HasProperty("_Glossiness") ? material.GetFloat("_Glossiness") : 0.35f;
+
         material.shader = urpLit;
         material.SetColor("_BaseColor", color);
         if (albedo != null) material.SetTexture("_BaseMap", albedo);
