@@ -2,6 +2,14 @@ name: Build Android APK (Unity 6)
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - 'Tools/**'
+      - '.github/workflows/build-android.yml'
   push:
     branches: [main]
     paths:
@@ -9,64 +17,91 @@ on:
       - 'Packages/**'
       - 'ProjectSettings/**'
       - 'Tools/**'
-      - '.github/workflows/**'
+      - '.github/workflows/build-android.yml'
 
 permissions:
   contents: read
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
-    name: Build Android APK
+    name: Validate and build installable Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      - name: Check Unity account secrets
+      - name: Verify Unity Personal license secrets
         env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo "::error::Add UNITY_EMAIL and UNITY_PASSWORD in Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-
-      - name: Install GameCI CLI
-        env:
-          GAME_CI_VERSION: v0.1.74
-          GAME_CI_INSTALL: ${{ runner.temp }}/game-ci/bin
+        shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/game-ci/cli/main/install.sh | sh
-          echo "$GAME_CI_INSTALL" >> "$GITHUB_PATH"
-          "$GAME_CI_INSTALL/game-ci" --help
+          for secret_name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [ -z "${!secret_name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: ${secret_name}"
+              exit 1
+            fi
+          done
+          echo "Unity Personal license secrets are present."
 
-      - name: Authenticate to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Validate free Unity 6 foundation
+      - name: Validate Unity 6 project configuration
         run: python3 Tools/validate_foundation.py
 
       - name: Download pinned free CC0 assets
         run: python3 Tools/prepare_free_assets.py
 
-      - name: Build Android APK with Unity 6
+      - name: Verify downloaded CC0 models and PBR maps
+        run: python3 Tools/validate_downloaded_assets.py
+
+      - name: Restore Unity Library cache
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-6000.0.30f1-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**', 'Tools/prepare_free_assets.py') }}
+          restore-keys: |
+            Library-Android-6000.0.30f1-
+
+      - name: Build installable APK with Unity 6
+        id: unity-build
+        uses: game-ci/unity-builder@v4
         env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          game-ci build . --target-platform Android --custom-image unityci/editor:ubuntu-6000.0.30f1-android-3.2.2 --unity-email "$UNITY_EMAIL" --unity-password "$UNITY_PASSWORD"
+        with:
+          unityVersion: 6000.0.30f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildName: KrisBlue
+          buildsPath: build
 
-      - name: Upload APK
+      - name: Verify APK and calculate checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find build -type f -name '*.apk' -print -quit)"
+          if [ -z "$apk" ]; then
+            echo "::error::Unity build completed without producing an APK."
+            exit 1
+          fi
+          ls -lh "$apk"
+          sha256sum "$apk" | tee build/SHA256SUMS.txt
+
+      - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: Komnata013-Android
-          path: build/**/*.apk
+          name: KrisBlue-Android-APK
+          path: |
+            build/**/*.apk
+            build/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
