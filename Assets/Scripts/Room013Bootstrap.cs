@@ -102,7 +102,11 @@ public class Room013Bootstrap : MonoBehaviour
         navigationSurface.collectObjects = CollectObjects.All;
         navigationSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         navigationSurface.BuildNavMesh();
-        Debug.Log("Room013: runtime NavMesh built.");
+        int navMeshVertexCount = NavMesh.CalculateTriangulation().vertices.Length;
+        if (navMeshVertexCount == 0)
+            Debug.LogError("Room013: NavMesh build produced no walkable geometry.");
+        else
+            Debug.Log("Room013: runtime NavMesh built. Vertices=" + navMeshVertexCount);
     }
 
     void BuildPlayer()

@@ -60,6 +60,8 @@ public sealed class Room013GameProgress : MonoBehaviour
         {
             SaveData loaded = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey));
             data = loaded != null && loaded.version == 1 ? loaded : new SaveData();
+            if (data.discoveredClues == null)
+                data.discoveredClues = new List<string>();
         }
         catch (Exception exception)
         {
