@@ -37,6 +37,7 @@ public class Room013Bootstrap : MonoBehaviour
         BuildRoom();
         BuildClues();
         BuildLighting();
+        BuildAtmosphere();
 
         // Flush transforms before collecting physics colliders for the runtime NavMesh.
         // Build the NavMesh before the exit door exists: the closed door must not become
@@ -271,7 +272,8 @@ public class Room013Bootstrap : MonoBehaviour
         warm.color = new Color(1f,.72f,.48f);
         warm.intensity = 4f;
         warm.range = 10f;
-        warm.shadows = LightShadows.Soft;
+        // Keep the warm practical light shadowless on mobile; the directional key owns shadows.
+        warm.shadows = LightShadows.None;
         warm.transform.position = new Vector3(-1.5f,2.7f,-1f);
 
         var fillObject = new GameObject("ColdFillLight");
@@ -290,6 +292,53 @@ public class Room013Bootstrap : MonoBehaviour
         directional.intensity = .35f;
         directional.shadows = LightShadows.Soft;
         directional.transform.rotation = Quaternion.Euler(48f,-28f,0f);
+    }
+
+    void BuildAtmosphere()
+    {
+        // Subtle indoor haze gives depth without expensive volumetric rendering.
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(.16f,.19f,.24f);
+        RenderSettings.fogDensity = .022f;
+
+        // Sparse, slow dust motes catch the warm light and make the room feel occupied.
+        var dustObject = new GameObject("AtmosphericDust");
+        dustObject.transform.position = new Vector3(0f,1.45f,0f);
+        var dust = dustObject.AddComponent<ParticleSystem>();
+        var main = dust.main;
+        main.duration = 12f;
+        main.loop = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(7f,12f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(.006f,.025f);
+        main.startSize = new ParticleSystem.MinMaxCurve(.012f,.026f);
+        main.startColor = new Color(.88f,.79f,.62f,.20f);
+        main.maxParticles = 42;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+
+        var emission = dust.emission;
+        emission.rateOverTime = 3.2f;
+
+        var shape = dust.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(6.7f,2.2f,6.7f);
+
+        var velocity = dust.velocityOverLifetime;
+        velocity.enabled = true;
+        velocity.space = ParticleSystemSimulationSpace.Local;
+        velocity.x = new ParticleSystem.MinMaxCurve(-.012f,.012f);
+        velocity.y = new ParticleSystem.MinMaxCurve(.008f,.025f);
+        velocity.z = new ParticleSystem.MinMaxCurve(-.012f,.012f);
+
+        var particleRenderer = dust.GetComponent<ParticleSystemRenderer>();
+        particleRenderer.renderMode = ParticleSystemRenderMode.Billboard;
+        Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (particleShader != null)
+        {
+            var particleMaterial = new Material(particleShader);
+            particleMaterial.SetColor("_BaseColor", new Color(.88f,.79f,.62f,.20f));
+            particleRenderer.sharedMaterial = particleMaterial;
+        }
     }
 
     GameObject Cube(string name, Vector3 pos, Vector3 scale, Color color)
