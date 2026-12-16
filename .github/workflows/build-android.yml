@@ -35,7 +35,7 @@ jobs:
 
       - name: Install GameCI CLI
         env:
-          GAME_CI_VERSION: v0.1.48
+          GAME_CI_VERSION: v0.1.74
           GAME_CI_INSTALL: ${{ runner.temp }}/game-ci/bin
         run: |
           set -euo pipefail
