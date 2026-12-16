@@ -144,34 +144,43 @@ public class Room013FirstPerson : MonoBehaviour
 
     void OnGUI()
     {
-        float scale = Mathf.Clamp(Screen.height / 900f, .78f, 1.2f);
-        float margin = 14f * scale;
-        float panelHeight = 76f * scale;
-        GUI.color = new Color(.92f,.94f,.96f,1f);
-        GUI.Box(new Rect(margin, margin, Screen.width - margin * 2f, panelHeight),
+        // Keep all HUD elements inside Android's safe area (notches and camera cutouts).
+        Rect safe = Screen.safeArea;
+        GUI.BeginGroup(safe);
+
+        float width = safe.width;
+        float height = safe.height;
+        float scale = Mathf.Clamp(height / 900f, .82f, 1.25f);
+        float margin = 18f * scale;
+        float panelHeight = 82f * scale;
+
+        GUI.color = new Color(.94f,.95f,.98f,1f);
+        GUI.Box(new Rect(margin, margin, width - margin * 2f, panelHeight),
             "КОМНАТА 013\n" + message);
-        GUI.Label(new Rect(margin + 4f, margin + panelHeight + 4f, 220f * scale, 28f * scale),
+        GUI.Label(new Rect(margin + 8f, margin + panelHeight + 8f, 220f * scale, 28f * scale),
             "Улики: " + found + "/3");
 
         float buttonWidth = 142f * scale;
         float buttonHeight = 58f * scale;
-        if (GUI.Button(new Rect(Screen.width - buttonWidth - margin,
-            Screen.height - buttonHeight - margin, buttonWidth, buttonHeight), "ОСМОТРЕТЬ"))
+        if (GUI.Button(new Rect(width - buttonWidth - margin,
+            height - buttonHeight - margin, buttonWidth, buttonHeight), "ОСМОТРЕТЬ"))
             Interact();
 
         if (Application.isMobilePlatform)
         {
-            float radius = 46f * scale;
-            float centerX = 72f * scale;
-            float centerY = Screen.height - 76f * scale;
-            GUI.color = new Color(.08f,.11f,.15f,.42f);
+            float radius = 48f * scale;
+            float centerX = 76f * scale;
+            float centerY = height - 82f * scale;
+            GUI.color = new Color(.12f,.16f,.22f,.72f);
             GUI.Box(new Rect(centerX-radius,centerY-radius,radius*2f,radius*2f), "");
-            GUI.color = new Color(.8f,.84f,.9f,.75f);
+            GUI.color = new Color(.88f,.91f,.96f,.9f);
             GUI.Box(new Rect(centerX-18f*scale,centerY-18f*scale,36f*scale,36f*scale),
                 moveFinger >= 0 ? "●" : "·");
-            GUI.color = new Color(.85f,.88f,.94f,.7f);
-            GUI.Label(new Rect(Screen.width*.53f,Screen.height-52f*scale,
-                Screen.width*.42f,34f*scale),"Проведите пальцем, чтобы осмотреться");
+            GUI.color = new Color(.88f,.91f,.96f,.8f);
+            GUI.Label(new Rect(width*.48f,height-46f*scale,
+                width*.45f,34f*scale),"Проведите пальцем, чтобы осмотреться");
         }
+
+        GUI.EndGroup();
     }
 }

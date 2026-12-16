@@ -3,26 +3,20 @@ using UnityEngine.Rendering;
 
 public class Room013Bootstrap : MonoBehaviour
 {
-    static readonly Color Wall = new Color(.16f,.18f,.20f);
-    static readonly Color Floor = new Color(.09f,.10f,.11f);
+    static readonly Color Wall = new Color(.34f,.37f,.42f);
+    static readonly Color Floor = new Color(.24f,.26f,.30f);
     static readonly Color Brass = new Color(.72f,.48f,.20f);
     static Shader roomShader;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreatePrototype()
     {
-        Screen.orientation = ScreenOrientation.Portrait;
-        Screen.autorotateToPortrait = false;
-        Screen.autorotateToPortraitUpsideDown = false;
-        Screen.autorotateToLandscapeLeft = false;
-        Screen.autorotateToLandscapeRight = false;
         if (FindObjectOfType<Room013Bootstrap>() != null) return;
         new GameObject("Room013_Runtime").AddComponent<Room013Bootstrap>();
     }
 
     void Start()
     {
-        Screen.orientation = ScreenOrientation.Portrait;
         BuildRoom();
         BuildPlayer();
         BuildClues();
@@ -33,9 +27,11 @@ public class Room013Bootstrap : MonoBehaviour
     static Shader GetRoomShader()
     {
         if (roomShader != null) return roomShader;
-        roomShader = Shader.Find("Standard");
+        roomShader = Shader.Find("Unlit/Color");
+        if (roomShader == null) roomShader = Shader.Find("Sprites/Default");
+        if (roomShader == null) roomShader = Shader.Find("Standard");
+        if (roomShader == null) roomShader = Shader.Find("Universal Render Pipeline/Unlit");
         if (roomShader == null) roomShader = Shader.Find("Universal Render Pipeline/Lit");
-        if (roomShader == null) roomShader = Shader.Find("Unlit/Color");
         return roomShader;
     }
 
@@ -89,7 +85,7 @@ public class Room013Bootstrap : MonoBehaviour
         cameraObject.transform.localRotation = Quaternion.identity;
         var camera = cameraObject.AddComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
-        camera.backgroundColor = new Color(.025f,.032f,.045f,1f);
+        camera.backgroundColor = new Color(.055f,.065f,.085f,1f);
         camera.fieldOfView = 72f;
         camera.nearClipPlane = .05f;
         camera.farClipPlane = 100f;
