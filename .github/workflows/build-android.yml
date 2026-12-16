@@ -1,4 +1,3 @@
-# First cloud build: GameCI CLI activates Unity Personal with repository secrets.
 name: Build Android APK (Unity 6)
 
 on:
@@ -35,7 +34,14 @@ jobs:
           fi
 
       - name: Install GameCI CLI
-        uses: game-ci/cli@v0.1.48
+        env:
+          GAME_CI_VERSION: v0.1.48
+          GAME_CI_INSTALL: ${{ runner.temp }}/game-ci/bin
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/game-ci/cli/main/install.sh | sh
+          echo "$GAME_CI_INSTALL" >> "$GITHUB_PATH"
+          "$GAME_CI_INSTALL/game-ci" --help
 
       - name: Build Android APK with Unity 6
         env:
