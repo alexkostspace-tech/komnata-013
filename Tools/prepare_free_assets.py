@@ -15,6 +15,7 @@ MODELS = {
     "metal_office_desk": "13ee4406fb7e01400933d6fb6fc0a852faebe799",
     "cassette_player": "05aa0f3714214b4fdedf6c01b0ecdaad262a30ab",
     "caged_hanging_light": "3b600bb173b5c3711e15e83775d6aa63f6ea93e7",
+    "metal_stool_01": "71e47af25e18dbc9a6081c23a25c72ee5a2459f6",
 }
 
 TEXTURES = {

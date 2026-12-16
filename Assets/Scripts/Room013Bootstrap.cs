@@ -90,6 +90,7 @@ public class Room013Bootstrap : MonoBehaviour
             Cube("DeskLegRight", new Vector3(1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));
             Cube("Desk", new Vector3(0,.86f,-1.8f), new Vector3(2.4f,.12f,.9f), new Color(.34f,.22f,.14f));
         }
+        SpawnAsset("metal_stool_01", new Vector3(.85f,0f,-.75f), Quaternion.Euler(0f,180f,0f), true);
 
         var mirrorFrame = Cube("MirrorFrame", new Vector3(3.82f,1.65f,0), new Vector3(1.5f,2.1f,.12f), Brass);
         mirrorFrame.transform.rotation = Quaternion.Euler(0,90,0);
