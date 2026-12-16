@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 public class Room013Bootstrap : MonoBehaviour
 {
@@ -42,36 +41,11 @@ public class Room013Bootstrap : MonoBehaviour
 
     static Shader GetRoomShader()
     {
-        if (roomShader != null && roomShader.isSupported) return roomShader;
-
-        // URP must use URP shaders. The built-in "Unlit/Color" shader is not
-        // a safe first choice once the project switches to URP and can render pink/black.
-        bool urpActive = GraphicsSettings.currentRenderPipeline != null;
-        if (urpActive)
-        {
-            roomShader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (roomShader == null || !roomShader.isSupported)
-                roomShader = Shader.Find("Universal Render Pipeline/Lit");
-        }
-        else
-        {
-            roomShader = Shader.Find("Unlit/Color");
-            if (roomShader == null || !roomShader.isSupported)
-                roomShader = Shader.Find("Standard");
-        }
-
-        if (roomShader == null || !roomShader.isSupported)
-        {
-            Debug.LogError("Room013: no supported material shader. Active pipeline=" +
-                (GraphicsSettings.currentRenderPipeline != null
-                    ? GraphicsSettings.currentRenderPipeline.GetType().Name : "Built-in"));
-            roomShader = null;
-        }
-        else
-        {
-            Debug.Log("Room013: using shader " + roomShader.name +
-                "; pipeline=" + (urpActive ? "URP" : "Built-in"));
-        }
+        if (roomShader != null) return roomShader;
+        roomShader = Shader.Find("Unlit/Color");
+        if (roomShader == null) roomShader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (roomShader == null) roomShader = Shader.Find("Sprites/Default");
+        if (roomShader == null) roomShader = Shader.Find("Standard");
         return roomShader;
     }
 
@@ -160,17 +134,9 @@ public class Room013Bootstrap : MonoBehaviour
         camera.useOcclusionCulling = false;
         camera.ResetAspect();
 
-        var urpCamera = cameraObject.GetComponent<UniversalAdditionalCameraData>();
-        if (urpCamera == null) urpCamera = cameraObject.AddComponent<UniversalAdditionalCameraData>();
-        urpCamera.renderType = CameraRenderType.Base;
-        urpCamera.renderPostProcessing = false;
-
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<Room013FirstPerson>();
-        Debug.Log("Room013: Main Camera created. Rect=" + camera.rect +
-            " position=" + camera.transform.position +
-            " pipeline=" + (GraphicsSettings.currentRenderPipeline != null
-                ? GraphicsSettings.currentRenderPipeline.GetType().Name : "Built-in"));
+        Debug.Log("Room013: Main Camera created. Rect=" + camera.rect + " position=" + camera.transform.position);
     }
 
     void BuildClues()
