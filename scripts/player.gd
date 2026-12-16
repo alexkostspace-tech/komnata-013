@@ -58,5 +58,8 @@ func inspect_target() -> void:
     if hit and hit.collider.has_meta("clue_id"):
         if game and game.has_method("interact"):
             game.interact(str(hit.collider.get_meta("clue_id")))
+    elif hit and hit.collider.has_meta("door_handle"):
+        if game and game.has_method("try_open_door"):
+            game.try_open_door()
     elif game and game.has_method("show_hint"):
         game.show_hint("Здесь пока нечего осматривать.")
