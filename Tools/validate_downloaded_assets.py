@@ -38,8 +38,9 @@ def main():
         metadata = folder / "asset-source.json"
         require(metadata.is_file(), "Missing texture provenance: " + slug)
         maps = {p.stem.lower() for p in folder.iterdir() if p.suffix.lower() in (".jpg", ".png")}
-        require("diff" in maps, "Missing albedo/diff map: " + slug)
-        require("nor_gl" in maps or "nor_dx" in maps,
+        print("Texture maps:", slug, sorted(maps))
+        require(bool({"diff", "diffuse", "albedo"} & maps), "Missing albedo/diff map: " + slug)
+        require(bool({"nor_gl", "nor_dx", "normal", "normal_gl"} & maps),
                 "Missing normal map: " + slug)
         data = json.loads(metadata.read_text(encoding="utf-8"))
         require(data.get("license") == "CC0 1.0" and data.get("maps_downloaded", 0) >= 2,
