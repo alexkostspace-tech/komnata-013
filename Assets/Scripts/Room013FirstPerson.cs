@@ -56,6 +56,8 @@ public class Room013FirstPerson : MonoBehaviour
 
     void Update()
     {
+        // Diagnostic build: keep the player and camera fixed to isolate
+        // orientation/rendering from touch input and CharacterController motion.
         if (activeCamera != null && (lastScreenWidth != Screen.width || lastScreenHeight != Screen.height))
         {
             lastScreenWidth = Screen.width;
@@ -65,25 +67,10 @@ public class Room013FirstPerson : MonoBehaviour
             Debug.Log("Room013: display resized to " + Screen.width + "x" + Screen.height);
         }
 
-        Vector2 movement = Vector2.zero;
-        if (Application.isMobilePlatform)
+        if (!Application.isMobilePlatform)
         {
-            movement = GetMobileMovement();
-            HandleTouchLook();
-        }
-        else
-        {
-            movement.x = Input.GetAxisRaw("Horizontal");
-            movement.y = Input.GetAxisRaw("Vertical");
-            if (Input.GetMouseButton(1)) Look(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
             if (Input.GetKeyDown(KeyCode.E)) Interact();
         }
-
-        Vector3 move = transform.right * movement.x + transform.forward * movement.y;
-        if (move.sqrMagnitude > 1f) move.Normalize();
-        if (motor.isGrounded && verticalSpeed < 0f) verticalSpeed = -1f;
-        verticalSpeed += Physics.gravity.y * Time.deltaTime;
-        motor.Move((move * moveSpeed + Vector3.up * verticalSpeed) * Time.deltaTime);
     }
 
     Vector2 GetMobileMovement()
@@ -203,7 +190,7 @@ public class Room013FirstPerson : MonoBehaviour
                 moveFinger >= 0 ? "●" : "·");
             GUI.color = new Color(.88f,.91f,.96f,.9f);
             GUI.Label(new Rect(width*.48f,height-46f*scale,
-                width*.45f,34f*scale),"Проведите пальцем, чтобы осмотреться");
+                width*.45f,34f*scale),"Тест камеры: управление временно отключено");
         }
 
         // Runtime diagnostics make a missing camera/world immediately visible.
@@ -211,7 +198,9 @@ public class Room013FirstPerson : MonoBehaviour
         GUI.Label(new Rect(margin, height - 22f * scale, width * .72f, 18f * scale),
             "3D: " + FindObjectsOfType<Renderer>().Length +
             "   Камера: " + (activeCamera != null && activeCamera.enabled ? "OK" : "НЕТ") +
-            "   Экран: " + Screen.width + "x" + Screen.height);
+            "   Экран: " + Screen.width + "x" + Screen.height +
+            "   Позиция: " + transform.position.ToString("F1") +
+            "   Направление: " + view.forward.ToString("F1"));
 
         GUI.EndGroup();
     }

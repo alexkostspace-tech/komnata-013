@@ -8,6 +8,17 @@ public class Room013Bootstrap : MonoBehaviour
     static readonly Color Brass = new Color(.82f,.58f,.25f);
     static Shader roomShader;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void LockPortraitOrientation()
+    {
+        Screen.autorotateToPortrait = false;
+        Screen.autorotateToPortraitUpsideDown = false;
+        Screen.autorotateToLandscapeLeft = false;
+        Screen.autorotateToLandscapeRight = false;
+        Screen.orientation = ScreenOrientation.Portrait;
+        Application.targetFrameRate = 60;
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreatePrototype()
     {
@@ -94,7 +105,7 @@ public class Room013Bootstrap : MonoBehaviour
         foreach (var oldListener in FindObjectsOfType<AudioListener>()) oldListener.enabled = false;
 
         var player = new GameObject("Player");
-        player.transform.position = new Vector3(0,0,2.4f);
+        player.transform.position = new Vector3(0,0,.35f);
         player.transform.rotation = Quaternion.Euler(0,180,0);
         var controller = player.AddComponent<CharacterController>();
         controller.height = 1.75f;
