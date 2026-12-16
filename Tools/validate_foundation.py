@@ -63,6 +63,18 @@ def main():
     progress = read("Assets/Scripts/Core/Room013GameProgress.cs")
     require("PlayerPrefs.Save()" in progress and "discoveredClues" in progress, "Persistent clue progress is missing.")
 
+    build_guard = read("Assets/Editor/Room013BuildValidation.cs")
+    require("IPreprocessBuildWithReport" in build_guard and "RequiredModels" in build_guard,
+            "Unity Android pre-build import validation is missing.")
+    require("EnsureUrpAssetsForBuild()" in build_guard and "UniversalRenderPipelineAsset" in build_guard,
+            "Android build must synchronously create and verify URP assets.")
+
+    build_workflow = read(".github/workflows/build-android.yml")
+    require("game-ci/unity-builder@v4" in build_workflow and "UNITY_LICENSE" in build_workflow,
+            "Android workflow must use the supported Unity Builder action and Personal license secret.")
+    require("androidExportType: androidPackage" in build_workflow,
+            "Android workflow must produce an installable APK, not an AAB.")
+
     asset_script = read("Tools/prepare_free_assets.py")
     compile(asset_script, "Tools/prepare_free_assets.py", "exec")
 
