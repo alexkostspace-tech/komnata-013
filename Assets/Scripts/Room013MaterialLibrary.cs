@@ -24,8 +24,11 @@ public static class Room013MaterialLibrary
 
         if (string.IsNullOrEmpty(textureSet)) return;
 
-        Texture2D albedo = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/diff");
+        Texture2D albedo = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/diffuse");
+        if (albedo == null)
+            albedo = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/diff");
         Texture2D normal = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/nor_gl");
+        Texture2D ao = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/ao");
 
         if (albedo != null)
         {
@@ -39,6 +42,13 @@ public static class Room013MaterialLibrary
             material.SetTexture("_BumpMap", normal);
             material.SetFloat("_BumpScale", 0.75f);
             material.EnableKeyword("_NORMALMAP");
+        }
+
+        if (ao != null)
+        {
+            material.SetTexture("_OcclusionMap", ao);
+            material.SetFloat("_OcclusionStrength", 0.72f);
+            material.EnableKeyword("_OCCLUSIONMAP");
         }
 
         material.SetFloat("_Metallic", 0.04f);
