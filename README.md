@@ -41,11 +41,8 @@
 
 ### Что нужно для первой сборки
 
-Unity требует лицензию даже при облачной сборке. Нужно один раз подготовить Unity Personal license file и добавить его в GitHub:
-1. В GitHub открыть Settings репозитория → Secrets and variables → Actions.
-2. Создать repository secret с именем `UNITY_LICENSE`.
-3. В значение вставить содержимое Unity license file (.ulf), полученного для Unity Personal.
-4. Открыть Actions → Build Android APK (Unity 6) → Run workflow.
-5. После успешной сборки APK появится в разделе Artifacts у запуска workflow.
+Текущий workflow использует GameCI CLI для облачной активации и сборки. В GitHub открой Settings репозитория → Secrets and variables → Actions и добавь два repository secrets:
+1. `UNITY_EMAIL` — email Unity ID.
+2. `UNITY_PASSWORD` — пароль Unity ID.
 
-Секрет лицензии нельзя помещать в исходники или публиковать в репозитории. До добавления секрета workflow намеренно остановится с понятной ошибкой.
+Не присылай пароль в чат и не записывай его в исходники. После добавления секретов открой Actions → Build Android APK (Unity 6) → Run workflow. При успешной сборке APK появится в разделе Artifacts. Workflow использует экспериментальный GameCI CLI; сборка ещё не проверена, поэтому возможны ошибки совместимости или активации.
