@@ -9,6 +9,7 @@ var clue_count := 0
 var found_clues: Dictionary = {}
 var door_open := false
 var hint_timer := 0.0
+var exit_door: StaticBody3D
 
 func _ready() -> void:
     _build_room()
@@ -109,7 +110,7 @@ func _build_objects() -> void:
     glass.material_override = _material(Color("#456070"), 0.12, 0.5)
     glass.position = Vector3(-0.075, 0, 0)
     mirror.add_child(glass)
-    _box(self, "ExitDoor", Vector3(1.25, 2.5, 0.12), Vector3(0, 1.25, -3.86), _material(Color("#29211e")))
+    exit_door = _box(self, "ExitDoor", Vector3(1.25, 2.5, 0.12), Vector3(0, 1.25, -3.86), _material(Color("#29211e")))
     var handle := _box(self, "DoorHandle", Vector3(0.07, 0.07, 0.08), Vector3(0.43, 1.15, -3.75), brass)
     handle.set_meta("door_handle", true)
     var sign_body := _box(self, "RoomNumber", Vector3(0.7, 0.28, 0.035), Vector3(0, 2.75, -3.87), dark, false)
@@ -196,6 +197,16 @@ func interact(clue_id: String) -> void:
     if clue_count >= 3:
         door_open = true
         show_hint("Щёлкнул замок. Дверь теперь можно открыть. Но сначала посмотри в зеркало.")
+
+func try_open_door() -> void:
+    if not door_open:
+        show_hint("Дверь заперта. На замке три пустых деления — найди три улики.")
+        return
+    if exit_door and not exit_door.is_queued_for_deletion():
+        show_hint("Дверь открывается. За ней — темнота…")
+        var tween := create_tween()
+        tween.tween_property(exit_door, "rotation:y", deg_to_rad(-82), 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+        door_open = false
 
 func show_hint(message: String) -> void:
     if hud_label:
