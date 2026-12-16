@@ -24,7 +24,7 @@ public static class Room013MaterialLibrary
 
         if (string.IsNullOrEmpty(textureSet)) return;
 
-        Texture2D albedo = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/diffuse");
+        Texture2D albedo = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/diff");
         Texture2D normal = Resources.Load<Texture2D>("Materials/PolyHaven/" + textureSet + "/nor_gl");
 
         if (albedo != null)
