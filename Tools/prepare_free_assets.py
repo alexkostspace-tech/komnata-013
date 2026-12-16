@@ -15,7 +15,7 @@ MODELS = {
     "metal_office_desk": "13ee4406fb7e01400933d6fb6fc0a852faebe799",
     "cassette_player": "05aa0f3714214b4fdedf6c01b0ecdaad262a30ab",
     "caged_hanging_light": "3b600bb173b5c3711e15e83775d6aa63f6ea93e7",
-    "metal_stool_01": "71e47af25e18dbc9a6081c23a25c72ee5a2459f6",
+    "metal_stool_01": "9438c0ee7ccb347d32a6b1fc5acaf27443d6c137",
     "worn_metal_rack": "5bed308294006c2efe5bb02212e72fb8c4192628",
     "power_box_01": "4df156d1369da9a74510ad2ff012212cea3d4cfa",
 }
