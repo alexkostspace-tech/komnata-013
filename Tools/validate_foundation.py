@@ -70,10 +70,12 @@ def main():
             "Android build must synchronously create and verify URP assets.")
 
     build_workflow = read(".github/workflows/build-android.yml")
-    require("game-ci/unity-builder@v4" in build_workflow and "UNITY_LICENSE" in build_workflow,
-            "Android workflow must use the supported Unity Builder action and Personal license secret.")
-    require("androidExportType: androidPackage" in build_workflow,
-            "Android workflow must produce an installable APK, not an AAB.")
+    require("game-ci build ." in build_workflow and "--unity-email" in build_workflow and "--unity-password" in build_workflow,
+            "Android workflow must use GameCI cloud activation with Unity email and password secrets.")
+    require("UNITY_EMAIL" in build_workflow and "UNITY_PASSWORD" in build_workflow and "UNITY_LICENSE" not in build_workflow,
+            "Android workflow must not require a manual .ulf license secret.")
+    require("--target-platform Android" in build_workflow,
+            "Android workflow must target Android APK output.")
 
     asset_script = read("Tools/prepare_free_assets.py")
     compile(asset_script, "Tools/prepare_free_assets.py", "exec")
