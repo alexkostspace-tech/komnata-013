@@ -13,8 +13,12 @@ public class Room013FirstPerson : MonoBehaviour
     int found;
     bool doorUnlocked;
     bool doorOpened;
-    float lookTouchX, lookTouchY;
     int lookFinger = -1;
+    int moveFinger = -1;
+    Vector2 moveStart;
+    Vector2 moveCurrent;
+    Vector2 lookLast;
+    const float JoystickRadius = 92f;
 
     public int Found => found;
     public bool DoorUnlocked => doorUnlocked;
@@ -23,76 +27,151 @@ public class Room013FirstPerson : MonoBehaviour
     void Awake()
     {
         motor = GetComponent<CharacterController>();
-        view = GetComponentInChildren<Camera>().transform;
-        Cursor.lockState = CursorLockMode.Locked;
+        var camera = GetComponentInChildren<Camera>();
+        if (camera == null)
+        {
+            Debug.LogError("Room013: player camera is missing.");
+            enabled = false;
+            return;
+        }
+        view = camera.transform;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = false;
     }
 
     void Update()
     {
-        float x = Input.GetAxisRaw("Horizontal");
-        float z = Input.GetAxisRaw("Vertical");
-        Vector3 move = transform.right*x + transform.forward*z;
-        if (move.sqrMagnitude > 1) move.Normalize();
-        if (motor.isGrounded && verticalSpeed < 0) verticalSpeed = -1;
-        verticalSpeed += Physics.gravity.y*Time.deltaTime;
-        motor.Move((move*moveSpeed + Vector3.up*verticalSpeed)*Time.deltaTime);
-
-        if (Input.GetMouseButton(1))
-            Look(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
-        if (Input.GetKeyDown(KeyCode.E)) Interact();
-
-        // Touch: left half moves; right half looks.
-        for (int i=0;i<Input.touchCount;i++)
+        Vector2 movement = Vector2.zero;
+        if (Application.isMobilePlatform)
         {
-            Touch t=Input.GetTouch(i);
-            if (t.phase==TouchPhase.Began && t.position.x>Screen.width*.45f) lookFinger=t.fingerId;
-            if (t.fingerId==lookFinger && t.phase==TouchPhase.Moved)
-                Look(t.deltaPosition.x*.12f,t.deltaPosition.y*.12f);
-            if (t.phase==TouchPhase.Ended && t.fingerId==lookFinger) lookFinger=-1;
+            movement = GetMobileMovement();
+            HandleTouchLook();
+        }
+        else
+        {
+            movement.x = Input.GetAxisRaw("Horizontal");
+            movement.y = Input.GetAxisRaw("Vertical");
+            if (Input.GetMouseButton(1)) Look(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+            if (Input.GetKeyDown(KeyCode.E)) Interact();
+        }
+
+        Vector3 move = transform.right * movement.x + transform.forward * movement.y;
+        if (move.sqrMagnitude > 1f) move.Normalize();
+        if (motor.isGrounded && verticalSpeed < 0f) verticalSpeed = -1f;
+        verticalSpeed += Physics.gravity.y * Time.deltaTime;
+        motor.Move((move * moveSpeed + Vector3.up * verticalSpeed) * Time.deltaTime);
+    }
+
+    Vector2 GetMobileMovement()
+    {
+        if (moveFinger < 0) return Vector2.zero;
+        Vector2 delta = moveCurrent - moveStart;
+        Vector2 value = Vector2.ClampMagnitude(delta / JoystickRadius, 1f);
+        return new Vector2(value.x, value.y);
+    }
+
+    void HandleTouchLook()
+    {
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            Touch touch = Input.GetTouch(i);
+            if (touch.phase == TouchPhase.Began)
+            {
+                if (touch.position.x < Screen.width * .45f && moveFinger < 0)
+                {
+                    moveFinger = touch.fingerId;
+                    moveStart = touch.position;
+                    moveCurrent = touch.position;
+                }
+                else if (touch.position.x >= Screen.width * .45f && lookFinger < 0)
+                {
+                    lookFinger = touch.fingerId;
+                    lookLast = touch.position;
+                }
+            }
+            else if (touch.fingerId == moveFinger)
+            {
+                if (touch.phase == TouchPhase.Moved || touch.phase == TouchPhase.Stationary)
+                    moveCurrent = touch.position;
+                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+                    moveFinger = -1;
+            }
+            else if (touch.fingerId == lookFinger)
+            {
+                if (touch.phase == TouchPhase.Moved)
+                {
+                    Vector2 delta = touch.position - lookLast;
+                    Look(delta.x * .12f, delta.y * .12f);
+                    lookLast = touch.position;
+                }
+                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+                    lookFinger = -1;
+            }
         }
     }
 
-    void Look(float dx,float dy)
+    void Look(float dx, float dy)
     {
-        transform.Rotate(Vector3.up,dx*lookSensitivity,Space.World);
-        pitch=Mathf.Clamp(pitch-dy*lookSensitivity,-78,78);
-        view.localRotation=Quaternion.Euler(pitch,0,0);
+        transform.Rotate(Vector3.up, dx * lookSensitivity, Space.World);
+        pitch = Mathf.Clamp(pitch - dy * lookSensitivity, -78f, 78f);
+        view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
     public void Interact()
     {
-        if (Physics.Raycast(view.position,view.forward,out RaycastHit hit,2.8f))
+        if (Physics.Raycast(view.position, view.forward, out RaycastHit hit, 2.8f))
         {
-            var clue=hit.collider.GetComponent<Room013Clue>();
+            var clue = hit.collider.GetComponent<Room013Clue>();
             if (clue) { clue.Inspect(this); return; }
-            var door=hit.collider.GetComponent<Room013Door>();
+            var door = hit.collider.GetComponent<Room013Door>();
             if (door) { door.TryOpen(this); return; }
         }
-        message="Здесь пока нечего осматривать.";
+        message = "Здесь пока нечего осматривать.";
     }
 
-    public void AddClue(string title,string clueMessage)
+    public void AddClue(string title, string clueMessage)
     {
         found++;
-        message=title+": "+clueMessage;
-        if(found>=3) { doorUnlocked=true; message+=" Замок щёлкнул. Дверь открыта."; }
+        message = title + ": " + clueMessage;
+        if (found >= 3)
+        {
+            doorUnlocked = true;
+            message += " Замок щёлкнул. Дверь открыта.";
+        }
     }
 
-    public void SetMessage(string value) => message=value;
+    public void SetMessage(string value) => message = value;
 
     void OnGUI()
     {
-        GUI.color=new Color(1,1,1,.92f);
-        GUI.Box(new Rect(16,16,Mathf.Min(Screen.width-32,520),76), "КОМНАТА 013\n"+message);
-        GUI.Label(new Rect(20,96,220,30), "Улики: "+found+"/3");
-        if (GUI.Button(new Rect(Screen.width-150,Screen.height-90,130,64),"ОСМОТРЕТЬ  [E]")) Interact();
+        float scale = Mathf.Clamp(Screen.height / 900f, .78f, 1.2f);
+        float margin = 14f * scale;
+        float panelHeight = 76f * scale;
+        GUI.color = new Color(.92f,.94f,.96f,1f);
+        GUI.Box(new Rect(margin, margin, Screen.width - margin * 2f, panelHeight),
+            "КОМНАТА 013\n" + message);
+        GUI.Label(new Rect(margin + 4f, margin + panelHeight + 4f, 220f * scale, 28f * scale),
+            "Улики: " + found + "/3");
+
+        float buttonWidth = 142f * scale;
+        float buttonHeight = 58f * scale;
+        if (GUI.Button(new Rect(Screen.width - buttonWidth - margin,
+            Screen.height - buttonHeight - margin, buttonWidth, buttonHeight), "ОСМОТРЕТЬ"))
+            Interact();
+
         if (Application.isMobilePlatform)
         {
-            float y=Screen.height-190;
-            if(GUI.RepeatButton(new Rect(22,y+60,58,58),"↑")) motor.Move(transform.forward*moveSpeed*Time.deltaTime);
-            if(GUI.RepeatButton(new Rect(22,y+120,58,58),"↓")) motor.Move(-transform.forward*moveSpeed*Time.deltaTime);
-            if(GUI.RepeatButton(new Rect(82,y+120,58,58),"→")) motor.Move(transform.right*moveSpeed*Time.deltaTime);
-            if(GUI.RepeatButton(new Rect(-38,y+120,58,58),"←")) motor.Move(-transform.right*moveSpeed*Time.deltaTime);
+            float radius = 46f * scale;
+            float centerX = 72f * scale;
+            float centerY = Screen.height - 76f * scale;
+            GUI.color = new Color(.08f,.11f,.15f,.42f);
+            GUI.Box(new Rect(centerX-radius,centerY-radius,radius*2f,radius*2f), "");
+            GUI.color = new Color(.8f,.84f,.9f,.75f);
+            GUI.Box(new Rect(centerX-18f*scale,centerY-18f*scale,36f*scale,36f*scale),
+                moveFinger >= 0 ? "●" : "·");
+            GUI.color = new Color(.85f,.88f,.94f,.7f);
+            GUI.Label(new Rect(Screen.width*.53f,Screen.height-52f*scale,
+                Screen.width*.42f,34f*scale),"Проведите пальцем, чтобы осмотреться");
         }
     }
 }
