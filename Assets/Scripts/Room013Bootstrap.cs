@@ -36,9 +36,14 @@ public class Room013Bootstrap : MonoBehaviour
 
         BuildRoom();
         BuildClues();
-        BuildDoor();
         BuildLighting();
+
+        // Flush transforms before collecting physics colliders for the runtime NavMesh.
+        // Build the NavMesh before the exit door exists: the closed door must not become
+        // a permanent baked obstacle after its hinge animates open.
+        Physics.SyncTransforms();
         BuildNavigation();
+        BuildDoor();
         BuildPlayer();
         Physics.SyncTransforms();
         Debug.Log("Room013: bootstrap complete. Renderers=" + FindObjectsOfType<Renderer>().Length);
