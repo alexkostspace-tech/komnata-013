@@ -37,21 +37,34 @@ jobs:
         with:
           lfs: true
 
-      - name: Verify Unity Personal license secrets
+      - name: Check Unity account secrets
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
-          for secret_name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
-            if [ -z "${!secret_name:-}" ]; then
-              echo "::error::Missing GitHub Actions secret: ${secret_name}"
-              exit 1
-            fi
-          done
-          echo "Unity Personal license secrets are present."
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo "::error::Add UNITY_EMAIL and UNITY_PASSWORD in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          echo "Unity account credentials are present; GameCI will perform cloud activation."
+
+      - name: Install GameCI CLI
+        env:
+          GAME_CI_VERSION: v0.1.74
+          GAME_CI_INSTALL: ${{ runner.temp }}/game-ci/bin
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/game-ci/cli/main/install.sh | sh
+          echo "$GAME_CI_INSTALL" >> "$GITHUB_PATH"
+          "$GAME_CI_INSTALL/game-ci" --help
+
+      - name: Authenticate to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Validate Unity 6 project configuration
         run: python3 Tools/validate_foundation.py
@@ -62,27 +75,13 @@ jobs:
       - name: Verify downloaded CC0 models and PBR maps
         run: python3 Tools/validate_downloaded_assets.py
 
-      - name: Restore Unity Library cache
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-Android-6000.0.30f1-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**', 'Tools/prepare_free_assets.py') }}
-          restore-keys: |
-            Library-Android-6000.0.30f1-
-
-      - name: Build installable APK with Unity 6
-        id: unity-build
-        uses: game-ci/unity-builder@v4
+      - name: Build Android APK with Unity 6
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          unityVersion: 6000.0.30f1
-          targetPlatform: Android
-          androidExportType: androidPackage
-          buildName: KrisBlue
-          buildsPath: build
+        run: |
+          set -euo pipefail
+          game-ci build . --target-platform Android --custom-image unityci/editor:ubuntu-6000.0.30f1-android-3.2.2 --unity-email "$UNITY_EMAIL" --unity-password "$UNITY_PASSWORD"
 
       - name: Verify APK and calculate checksum
         shell: bash
