@@ -16,23 +16,31 @@ Pinned Unity packages:
 - AI Navigation 2.0.9 — released package version for Unity 6000.0.
 - Built-in Unity Audio, Physics and UGUI modules.
 
-The package versions are intentionally pinned to the project's Unity 6000.0 generation. Do not casually upgrade individual Unity packages across editor generations.
+The package versions are pinned to the Unity 6000.0 generation. Do not casually upgrade individual Unity packages across editor generations.
 
 ## URP asset creation
 Assets/Editor/Room013FoundationSetup.cs creates and assigns a Universal Renderer and Android URP asset after the editor loads. It is idempotent: existing assets are reused. The generated assets are:
 - Assets/Settings/Room013_UniversalRenderer.asset
 - Assets/Settings/Room013_URP_Android.asset
 
-The editor must be allowed to import packages and compile before these assets can be generated. The source script is not proof that Unity has already generated or validated the assets.
+The editor must import packages and compile before these assets can be generated. The source script is not proof that Unity has already generated or validated the assets.
+
+## Implemented source systems
+- Input System Enhanced Touch: one-finger swipe to look, tap to move or inspect.
+- Unity AI Navigation: runtime NavMesh generation and NavMeshAgent movement.
+- Room013GameProgress: local versioned JSON save data for discovered clue IDs.
+- The existing room generator remains a temporary prototype, not final environment art.
+
+These implementations still require Unity compilation and real-device testing.
 
 ## Ready-made components and custom work
 Use Unity's own packages for rendering, touch input, physics and navigation. Evaluate open-source MIT/BSD/Apache systems individually before import; verify Unity version, Android suitability, mobile interaction model, maintenance and license. A desktop FPS controller is not automatically suitable for this tap-to-walk adventure.
 
-Current candidates:
-- Unity AI Navigation for path planning and obstacle avoidance.
-- Unity Input System Enhanced Touch for reliable touch gesture handling.
-- Poly Haven and ambientCG for CC0 models, HDRIs and PBR materials.
-- Free open-source first-person controller code may be reused selectively, but only after adapting it to the game's tap-to-move interaction and testing its license and dependencies.
+Current free asset sources:
+- Poly Haven — CC0 3D models, HDRIs and PBR textures.
+- ambientCG — CC0 PBR materials and HDRIs.
+
+Potential Poly Haven props for the laboratory/interior include the Bunsen Burner, Metal Office Desk and Caged Hanging Light. They are candidates only; do not claim they are already imported.
 
 No third-party game framework is currently approved as a complete replacement for the game's core. Do not integrate a large RPG/FPS framework merely because it includes inventory or dialogue; it must fit this specific first-person mobile mystery game.
 
@@ -48,7 +56,7 @@ No third-party game framework is currently approved as a complete replacement fo
 ## Validation gates before the next APK
 1. Unity 6000.0.30f1 resolves every pinned package without errors.
 2. URP assets are generated and assigned in Graphics and Quality settings.
-3. Input backend is configured without breaking the existing prototype while touch input is migrated.
+3. Enhanced Touch compiles and responds correctly to taps and swipes.
 4. AI Navigation builds a walkable surface and the player can route around obstacles.
 5. Scene content is no longer represented by flat colored cubes as the final art direction.
 6. Android build succeeds and the APK artifact is verified.

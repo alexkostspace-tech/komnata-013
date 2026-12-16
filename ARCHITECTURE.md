@@ -21,6 +21,14 @@ Unity 6 (6000.0.30f1), URP 17.0.3, Android-first.
 
 Versions are pinned for Unity 6000.0.30f1. See FOUNDATION.md before changing dependencies.
 
+## Implemented source systems (Unity validation pending)
+- Editor automation creates and assigns URP renderer/pipeline assets.
+- Enhanced Touch recognises tap and swipe gestures.
+- AI Navigation builds a runtime NavMesh and moves the player with a NavMeshAgent.
+- Persistent clue progress is stored locally with a versioned JSON save record.
+
+These are source-level implementations. Package import, editor compilation, runtime behaviour and Android performance remain unverified until a Unity build and device test complete.
+
 ## Planned project layout
 - Assets/Scenes/Locations/ — Room 013, laboratory, corridors and later locations.
 - Assets/Scenes/Systems/ — persistent bootstrap and loading scenes.
@@ -35,13 +43,13 @@ Versions are pinned for Unity 6000.0.30f1. See FOUNDATION.md before changing dep
 - Assets/Settings/ — URP pipeline and renderer assets.
 
 ## Migration sequence
-1. Resolve pinned packages and generate/assign URP assets.
-2. Migrate touch gestures to Input System Enhanced Touch.
-3. Replace straight-line tap movement with NavMesh pathfinding and obstacle avoidance.
+1. Resolve pinned packages and validate generated/assigned URP assets.
+2. Validate Enhanced Touch gestures on Android.
+3. Validate runtime NavMesh construction and pathfinding around obstacles.
 4. Replace the temporary runtime-generated room with authored scenes and modular prefabs.
 5. Port clue, door, story and mirror systems into reusable components.
 6. Add the laboratory and subsequent locations using the same modular kit.
 7. Validate mobile performance and quality tiers before producing a release build.
 
 ## Visual target
-Use URP Lit materials, PBR base-color/normal/metallic-roughness/AO maps, baked lighting where appropriate, selective realtime lights and shadows, reflection probes, decals and restrained post-processing. High-end effects must have scalable Android settings.
+Use URP Lit materials, PBR base-color/normal/metallic-roughness/AO maps, baked lighting where appropriate, selective realtime lights and shadows, reflection probes, decals and restrained post-processing. High-end effects must have scalable Android settings. The current primitive room is only a placeholder and is not the intended final visual quality.
