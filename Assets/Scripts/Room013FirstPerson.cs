@@ -48,6 +48,10 @@ public class Room013FirstPerson : MonoBehaviour
         lastScreenWidth = Screen.width;
         lastScreenHeight = Screen.height;
 
+        // Start by looking slightly down at the three clues on the desk.
+        pitch = 16f;
+        view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = false;
         Debug.Log("Room013: FirstPerson ready. Screen=" + Screen.width + "x" + Screen.height +
@@ -56,8 +60,6 @@ public class Room013FirstPerson : MonoBehaviour
 
     void Update()
     {
-        // Diagnostic build: keep the player and camera fixed to isolate
-        // orientation/rendering from touch input and CharacterController motion.
         if (activeCamera != null && (lastScreenWidth != Screen.width || lastScreenHeight != Screen.height))
         {
             lastScreenWidth = Screen.width;
@@ -67,9 +69,28 @@ public class Room013FirstPerson : MonoBehaviour
             Debug.Log("Room013: display resized to " + Screen.width + "x" + Screen.height);
         }
 
-        if (!Application.isMobilePlatform)
+        if (Application.isMobilePlatform)
         {
-            if (Input.GetKeyDown(KeyCode.E)) Interact();
+            HandleTouchLook();
+            Vector2 movement = GetMobileMovement();
+            Vector3 direction = transform.right * movement.x + transform.forward * movement.y;
+            if (direction.sqrMagnitude > 1f) direction.Normalize();
+            verticalSpeed = motor.isGrounded ? -1f : verticalSpeed - 18f * Time.deltaTime;
+            motor.Move((direction * moveSpeed + Vector3.up * verticalSpeed) * Time.deltaTime);
+        }
+        else
+        {
+            float horizontal = Input.GetAxisRaw("Horizontal");
+            float vertical = Input.GetAxisRaw("Vertical");
+            Vector3 direction = transform.right * horizontal + transform.forward * vertical;
+            if (direction.sqrMagnitude > 1f) direction.Normalize();
+            verticalSpeed = motor.isGrounded ? -1f : verticalSpeed - 18f * Time.deltaTime;
+            motor.Move((direction * moveSpeed + Vector3.up * verticalSpeed) * Time.deltaTime);
+
+            float mouseX = Input.GetAxis("Mouse X");
+            float mouseY = Input.GetAxis("Mouse Y");
+            if (Input.GetMouseButton(1)) Look(mouseX * 4f, mouseY * 4f);
+            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)) Interact();
         }
     }
 
@@ -189,18 +210,17 @@ public class Room013FirstPerson : MonoBehaviour
             GUI.Box(new Rect(centerX-18f*scale,centerY-18f*scale,36f*scale,36f*scale),
                 moveFinger >= 0 ? "●" : "·");
             GUI.color = new Color(.88f,.91f,.96f,.9f);
-            GUI.Label(new Rect(width*.48f,height-46f*scale,
-                width*.45f,34f*scale),"Тест камеры: управление временно отключено");
+            GUI.Label(new Rect(width*.40f,height-48f*scale,
+                width*.52f,34f*scale),"Слева — движение. Справа — осмотр.");
         }
 
-        // Runtime diagnostics make a missing camera/world immediately visible.
-        GUI.color = new Color(.75f,.82f,.9f,.75f);
-        GUI.Label(new Rect(margin, height - 22f * scale, width * .72f, 18f * scale),
-            "3D: " + FindObjectsOfType<Renderer>().Length +
-            "   Камера: " + (activeCamera != null && activeCamera.enabled ? "OK" : "НЕТ") +
-            "   Экран: " + Screen.width + "x" + Screen.height +
-            "   Позиция: " + transform.position.ToString("F1") +
-            "   Направление: " + view.forward.ToString("F1"));
+        // Small center reticle helps aim at clues and the door.
+        GUI.color = new Color(1f,1f,1f,.85f);
+        float cx = width * .5f;
+        float cy = height * .5f;
+        GUI.Label(new Rect(cx-8f,cy-14f,20f,28f), "·");
+
+        GUI.color = Color.white;
 
         GUI.EndGroup();
     }
