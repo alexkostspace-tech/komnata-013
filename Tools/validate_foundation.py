@@ -49,6 +49,12 @@ def main():
             "Physics transforms must be synchronized before NavMesh collection.")
     require(bootstrap.index("BuildNavigation();") < bootstrap.index("BuildDoor();"),
             "The animated exit door must not be baked as a permanent NavMesh obstacle.")
+    require(bootstrap.index("BuildLighting();") < bootstrap.index("BuildAtmosphere();"),
+            "Atmosphere must initialize after the room lighting.")
+    require("RenderSettings.fogMode = FogMode.ExponentialSquared" in bootstrap and "ParticleSystem" in bootstrap,
+            "Low-cost indoor haze and dust atmosphere are missing.")
+    require("warm.shadows = LightShadows.None" in bootstrap,
+            "The warm point light must remain shadowless for mobile performance.")
     require('Resources.Load<GameObject>("Environment/PolyHaven/" + slug + "/Model")' in bootstrap and 'SpawnAsset("metal_office_desk"' in bootstrap, "The CC0 desk model is not connected to the room.")
 
     clue = read("Assets/Scripts/Room013Clue.cs")
