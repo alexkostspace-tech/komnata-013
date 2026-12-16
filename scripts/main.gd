@@ -57,7 +57,10 @@ func _build_room() -> void:
     var ceiling_mat := _material(Color("#20232b"))
     _box(self, "Floor", Vector3(8, 0.2, 8), Vector3(0, -0.1, 0), floor_mat)
     _box(self, "Ceiling", Vector3(8, 0.2, 8), Vector3(0, 3.2, 0), ceiling_mat)
-    _box(self, "BackWall", Vector3(8, 3.2, 0.2), Vector3(0, 1.5, -4), wall_mat)
+    # Leave a real doorway opening in the back wall; a full wall here would trap the player.
+    _box(self, "BackWallLeft", Vector3(3.3, 3.2, 0.2), Vector3(-2.35, 1.5, -4), wall_mat)
+    _box(self, "BackWallRight", Vector3(3.3, 3.2, 0.2), Vector3(2.35, 1.5, -4), wall_mat)
+    _box(self, "BackWallHeader", Vector3(1.4, 0.65, 0.2), Vector3(0, 2.875, -4), wall_mat)
     _box(self, "FrontWall", Vector3(8, 3.2, 0.2), Vector3(0, 1.5, 4), wall_mat)
     _box(self, "LeftWall", Vector3(0.2, 3.2, 8), Vector3(-4, 1.5, 0), wall_mat)
     _box(self, "RightWall", Vector3(0.2, 3.2, 8), Vector3(4, 1.5, 0), wall_mat)
