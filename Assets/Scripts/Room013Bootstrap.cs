@@ -84,6 +84,7 @@ public class Room013Bootstrap : MonoBehaviour
         Cube("BackWallHeader", new Vector3(0,2.85f,-4), new Vector3(1.4f,.3f,.2f), Wall);
 
         Cube("FeaturePanel", new Vector3(0,1.95f,-3.86f), new Vector3(2.4f,1.25f,.045f), new Color(.22f,.25f,.30f));
+        SpawnAsset("worn_metal_rack", new Vector3(-3.55f,0f,-.7f), Quaternion.Euler(0f,90f,0f), true);
         if (!SpawnAsset("metal_office_desk", new Vector3(0,.47f,-1.8f), Quaternion.identity, true))
         {
             Cube("DeskLegLeft", new Vector3(-1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));

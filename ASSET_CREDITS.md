@@ -9,6 +9,7 @@ The build pipeline downloads pinned assets from the public Poly Haven API using 
 - Cassette Player — https://polyhaven.com/a/cassette_player
 - Caged Hanging Light — https://polyhaven.com/a/caged_hanging_light
 - Metal Stool 01 — https://polyhaven.com/a/metal_stool_01
+- Worn Metal Rack — https://polyhaven.com/a/worn_metal_rack
 - Concrete Floor 02 — https://polyhaven.com/a/concrete_floor_02
 - Yellow Plaster — https://polyhaven.com/a/yellow_plaster
 
