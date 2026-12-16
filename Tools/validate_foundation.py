@@ -47,6 +47,9 @@ def main():
     require("NavMeshSurface" in bootstrap and "BuildNavMesh()" in bootstrap, "Runtime NavMesh surface generation is missing.")
     require('Resources.Load<GameObject>("Environment/PolyHaven/" + slug + "/Model")' in bootstrap and 'SpawnAsset("metal_office_desk"' in bootstrap, "The CC0 desk model is not connected to the room.")
 
+    clue = read("Assets/Scripts/Room013Clue.cs")
+    require("void Start()" in clue and "HasDiscovered(Id)" in clue, "Saved clue visuals must initialize after bootstrap assigns clue IDs.")
+
     progress = read("Assets/Scripts/Core/Room013GameProgress.cs")
     require("PlayerPrefs.Save()" in progress and "discoveredClues" in progress, "Persistent clue progress is missing.")
 
