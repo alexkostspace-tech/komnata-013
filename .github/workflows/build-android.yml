@@ -75,6 +75,25 @@ jobs:
       - name: Verify downloaded CC0 models and PBR maps
         run: python3 Tools/validate_downloaded_assets.py
 
+      - name: Snapshot generated CC0 assets for GameCI versioning
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GameCI's semantic version resolver requires a clean Git worktree.
+          # These assets are generated deterministically from pinned CC0 sources
+          # on every runner, so commit them only to the ephemeral CI checkout.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- Assets/Resources
+          if ! git diff --cached --quiet; then
+            git commit -m "ci: snapshot verified CC0 assets for Android build"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Working tree is still dirty after the generated asset snapshot."
+            git status --short
+            exit 1
+          fi
+
       - name: Build Android APK with Unity 6
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
