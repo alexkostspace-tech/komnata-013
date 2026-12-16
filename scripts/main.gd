@@ -126,23 +126,23 @@ func _build_exit_door(door_mat: Material, handle_mat: Material) -> void:
     exit_hinge.position = Vector3(-0.625, 0.0, -3.86)
     add_child(exit_hinge)
 
-    exit_door = StaticBody3D.new()
-    exit_door.name = "ExitDoor"
-    exit_door.position = Vector3(0.625, 1.25, 0.0)
-    exit_hinge.add_child(exit_door)
+    var door_body := StaticBody3D.new()
+    door_body.name = "ExitDoor"
+    door_body.position = Vector3(0.625, 1.25, 0.0)
+    exit_hinge.add_child(door_body)
 
     var door_mesh := MeshInstance3D.new()
     var door_box := BoxMesh.new()
     door_box.size = Vector3(1.25, 2.5, 0.12)
     door_mesh.mesh = door_box
     door_mesh.material_override = door_mat
-    exit_door.add_child(door_mesh)
+    door_body.add_child(door_mesh)
 
     var door_collision := CollisionShape3D.new()
     var door_shape := BoxShape3D.new()
     door_shape.size = Vector3(1.25, 2.5, 0.12)
     door_collision.shape = door_shape
-    exit_door.add_child(door_collision)
+    door_body.add_child(door_collision)
 
     var handle := StaticBody3D.new()
     handle.name = "DoorHandle"
