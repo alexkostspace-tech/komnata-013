@@ -7,6 +7,7 @@ public class Room013FirstPerson : MonoBehaviour
     public float lookSensitivity = 2.0f;
     CharacterController motor;
     Transform view;
+    Camera activeCamera;
     float pitch;
     float verticalSpeed;
     string message = "Осмотритесь. Найдите три предмета на столе.";
@@ -19,6 +20,8 @@ public class Room013FirstPerson : MonoBehaviour
     Vector2 moveCurrent;
     Vector2 lookLast;
     const float JoystickRadius = 92f;
+    int lastScreenWidth;
+    int lastScreenHeight;
 
     public int Found => found;
     public bool DoorUnlocked => doorUnlocked;
@@ -27,20 +30,41 @@ public class Room013FirstPerson : MonoBehaviour
     void Awake()
     {
         motor = GetComponent<CharacterController>();
-        var camera = GetComponentInChildren<Camera>();
-        if (camera == null)
+        activeCamera = GetComponentInChildren<Camera>();
+        if (activeCamera == null)
         {
             Debug.LogError("Room013: player camera is missing.");
             enabled = false;
             return;
         }
-        view = camera.transform;
+
+        view = activeCamera.transform;
+        activeCamera.enabled = true;
+        activeCamera.rect = new Rect(0f,0f,1f,1f);
+        activeCamera.targetDisplay = 0;
+        activeCamera.cullingMask = ~0;
+        activeCamera.useOcclusionCulling = false;
+        activeCamera.ResetAspect();
+        lastScreenWidth = Screen.width;
+        lastScreenHeight = Screen.height;
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = false;
+        Debug.Log("Room013: FirstPerson ready. Screen=" + Screen.width + "x" + Screen.height +
+                  " safeArea=" + Screen.safeArea + " cameraRect=" + activeCamera.rect);
     }
 
     void Update()
     {
+        if (activeCamera != null && (lastScreenWidth != Screen.width || lastScreenHeight != Screen.height))
+        {
+            lastScreenWidth = Screen.width;
+            lastScreenHeight = Screen.height;
+            activeCamera.rect = new Rect(0f,0f,1f,1f);
+            activeCamera.ResetAspect();
+            Debug.Log("Room013: display resized to " + Screen.width + "x" + Screen.height);
+        }
+
         Vector2 movement = Vector2.zero;
         if (Application.isMobilePlatform)
         {
@@ -144,12 +168,13 @@ public class Room013FirstPerson : MonoBehaviour
 
     void OnGUI()
     {
-        // Keep all HUD elements inside Android's safe area (notches and camera cutouts).
         Rect safe = Screen.safeArea;
-        GUI.BeginGroup(safe);
+        // Screen.safeArea uses bottom-left origin; IMGUI uses top-left.
+        Rect guiSafe = new Rect(safe.x, Screen.height - safe.yMax, safe.width, safe.height);
+        GUI.BeginGroup(guiSafe);
 
-        float width = safe.width;
-        float height = safe.height;
+        float width = guiSafe.width;
+        float height = guiSafe.height;
         float scale = Mathf.Clamp(height / 900f, .82f, 1.25f);
         float margin = 18f * scale;
         float panelHeight = 82f * scale;
@@ -171,15 +196,22 @@ public class Room013FirstPerson : MonoBehaviour
             float radius = 48f * scale;
             float centerX = 76f * scale;
             float centerY = height - 82f * scale;
-            GUI.color = new Color(.12f,.16f,.22f,.72f);
+            GUI.color = new Color(.12f,.16f,.22f,.82f);
             GUI.Box(new Rect(centerX-radius,centerY-radius,radius*2f,radius*2f), "");
-            GUI.color = new Color(.88f,.91f,.96f,.9f);
+            GUI.color = new Color(.95f,.96f,1f,.95f);
             GUI.Box(new Rect(centerX-18f*scale,centerY-18f*scale,36f*scale,36f*scale),
                 moveFinger >= 0 ? "●" : "·");
-            GUI.color = new Color(.88f,.91f,.96f,.8f);
+            GUI.color = new Color(.88f,.91f,.96f,.9f);
             GUI.Label(new Rect(width*.48f,height-46f*scale,
                 width*.45f,34f*scale),"Проведите пальцем, чтобы осмотреться");
         }
+
+        // Runtime diagnostics make a missing camera/world immediately visible.
+        GUI.color = new Color(.75f,.82f,.9f,.75f);
+        GUI.Label(new Rect(margin, height - 22f * scale, width * .72f, 18f * scale),
+            "3D: " + FindObjectsOfType<Renderer>().Length +
+            "   Камера: " + (activeCamera != null && activeCamera.enabled ? "OK" : "НЕТ") +
+            "   Экран: " + Screen.width + "x" + Screen.height);
 
         GUI.EndGroup();
     }
