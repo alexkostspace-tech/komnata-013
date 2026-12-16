@@ -168,14 +168,15 @@ public class Room013Bootstrap : MonoBehaviour
         door.transform.localPosition = new Vector3(.625f,1.25f,0);
         door.transform.localScale = new Vector3(1.25f,2.5f,.12f);
         ApplyMaterial(door, new Color(.25f,.18f,.15f));
+        var doorInteraction = door.AddComponent<Room013Door>();
+        doorInteraction.Hinge = pivot.transform;
         var handle = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         handle.name = "DoorHandle";
         handle.transform.SetParent(pivot.transform);
         handle.transform.localPosition = new Vector3(1.05f,1.15f,.10f);
         handle.transform.localScale = Vector3.one*.12f;
         ApplyMaterial(handle, Brass);
-        var interact = handle.AddComponent<Room013Door>();
-        interact.Hinge = pivot.transform;
+        // The full door panel itself is the tap target; the handle remains visual.
     }
 
     void BuildLighting()
