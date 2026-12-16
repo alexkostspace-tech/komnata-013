@@ -24,9 +24,6 @@ jobs:
         with:
           lfs: true
 
-      - name: Download pinned free CC0 assets
-        run: python3 Tools/prepare_free_assets.py
-
       - name: Check Unity account secrets
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -52,6 +49,9 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Download pinned free CC0 assets
+        run: python3 Tools/prepare_free_assets.py
 
       - name: Build Android APK with Unity 6
         env:

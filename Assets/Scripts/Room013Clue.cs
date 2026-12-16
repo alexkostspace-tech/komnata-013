@@ -7,11 +7,11 @@ public class Room013Clue : MonoBehaviour
     [TextArea] public string Message;
 
     bool inspected;
-    Renderer cachedRenderer;
+    Renderer[] cachedRenderers;
 
     void Awake()
     {
-        cachedRenderer = GetComponent<Renderer>();
+        cachedRenderers = GetComponentsInChildren<Renderer>();
         if (Room013GameProgress.Instance != null && Room013GameProgress.Instance.HasDiscovered(Id))
             SetInspectedVisual();
     }
@@ -35,7 +35,11 @@ public class Room013Clue : MonoBehaviour
 
     void SetInspectedVisual()
     {
-        if (cachedRenderer != null)
-            cachedRenderer.material.color = new Color(0.22f, 0.48f, 0.38f);
+        if (cachedRenderers == null) return;
+        foreach (Renderer item in cachedRenderers)
+        {
+            if (item != null)
+                item.material.color = new Color(0.22f, 0.48f, 0.38f);
+        }
     }
 }
