@@ -112,7 +112,7 @@ def download_texture(slug, expected_hash):
         file_info = selected.get("jpg") or selected.get("png")
         if not isinstance(file_info, dict) or "url" not in file_info:
             continue
-        safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in map_name)
+        safe_name = "".join(c if c.isalnum() or c in "-_" else "_" for c in map_name).lower()
         extension = Path(urlparse(file_info["url"]).path).suffix or ".jpg"
         save_verified(file_info, folder / (safe_name + extension))
         downloaded += 1

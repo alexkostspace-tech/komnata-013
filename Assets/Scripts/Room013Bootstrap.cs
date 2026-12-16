@@ -66,9 +66,7 @@ public class Room013Bootstrap : MonoBehaviour
         }
 
         var material = new Material(shader);
-        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-        if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .28f);
+        Room013MaterialLibrary.Configure(material, go.name, color);
         renderer.sharedMaterial = material;
         renderer.shadowCastingMode = ShadowCastingMode.On;
         renderer.receiveShadows = true;
@@ -86,14 +84,48 @@ public class Room013Bootstrap : MonoBehaviour
         Cube("BackWallHeader", new Vector3(0,2.85f,-4), new Vector3(1.4f,.3f,.2f), Wall);
 
         Cube("FeaturePanel", new Vector3(0,1.95f,-3.86f), new Vector3(2.4f,1.25f,.045f), new Color(.22f,.25f,.30f));
-        Cube("DeskLegLeft", new Vector3(-1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));
-        Cube("DeskLegRight", new Vector3(1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));
-        Cube("Desk", new Vector3(0,.86f,-1.8f), new Vector3(2.4f,.12f,.9f), new Color(.34f,.22f,.14f));
+        if (!SpawnAsset("metal_office_desk", new Vector3(0,.47f,-1.8f), Quaternion.identity, true))
+        {
+            Cube("DeskLegLeft", new Vector3(-1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));
+            Cube("DeskLegRight", new Vector3(1.02f,.43f,-1.8f), new Vector3(.12f,.82f,.72f), new Color(.22f,.15f,.11f));
+            Cube("Desk", new Vector3(0,.86f,-1.8f), new Vector3(2.4f,.12f,.9f), new Color(.34f,.22f,.14f));
+        }
 
         var mirrorFrame = Cube("MirrorFrame", new Vector3(3.82f,1.65f,0), new Vector3(1.5f,2.1f,.12f), Brass);
         mirrorFrame.transform.rotation = Quaternion.Euler(0,90,0);
         var mirrorGlass = Cube("MirrorGlass", new Vector3(3.74f,1.65f,0), new Vector3(1.32f,1.92f,.025f), new Color(.24f,.34f,.39f));
         mirrorGlass.transform.rotation = Quaternion.Euler(0,90,0);
+    }
+
+    bool SpawnAsset(string slug, Vector3 position, Quaternion rotation, bool addCollider)
+    {
+        GameObject prefab = Resources.Load<GameObject>("Environment/PolyHaven/" + slug + "/Model");
+        if (prefab == null)
+        {
+            Debug.LogWarning("Room013: optional CC0 model not found: " + slug);
+            return false;
+        }
+
+        GameObject instance = Instantiate(prefab, position, rotation);
+        instance.name = slug;
+        if (addCollider && instance.GetComponentInChildren<Collider>() == null)
+            AddBoundsCollider(instance);
+        return true;
+    }
+
+    void AddBoundsCollider(GameObject root)
+    {
+        Renderer[] renderers = root.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+
+        BoxCollider box = root.AddComponent<BoxCollider>();
+        box.center = root.transform.InverseTransformPoint(bounds.center);
+        Vector3 size = root.transform.InverseTransformVector(bounds.size);
+        box.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
     }
 
     void BuildNavigation()
@@ -169,11 +201,27 @@ public class Room013Bootstrap : MonoBehaviour
 
     void MakeClue(string id, string title, Vector3 pos, string message)
     {
-        var clue = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        GameObject clue = null;
+        if (id == "recorder")
+        {
+            GameObject prefab = Resources.Load<GameObject>("Environment/PolyHaven/cassette_player/Model");
+            if (prefab != null)
+                clue = Instantiate(prefab, pos, Quaternion.identity);
+        }
+
+        if (clue == null)
+        {
+            clue = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            clue.transform.localScale = new Vector3(.32f,.06f,.24f);
+            ApplyMaterial(clue, new Color(.72f,.48f,.25f));
+        }
+        else if (clue.GetComponentInChildren<Collider>() == null)
+        {
+            AddBoundsCollider(clue);
+        }
+
         clue.name = title;
         clue.transform.position = pos;
-        clue.transform.localScale = new Vector3(.32f,.06f,.24f);
-        ApplyMaterial(clue, new Color(.72f,.48f,.25f));
         var interact = clue.AddComponent<Room013Clue>();
         interact.Id = id;
         interact.Title = title;
@@ -206,6 +254,8 @@ public class Room013Bootstrap : MonoBehaviour
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = new Color(.48f,.49f,.53f);
         RenderSettings.ambientIntensity = 1f;
+
+        SpawnAsset("caged_hanging_light", new Vector3(0f,2.82f,-.6f), Quaternion.identity, false);
 
         var keyObject = new GameObject("WarmKeyLight");
         var warm = keyObject.AddComponent<Light>();

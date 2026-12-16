@@ -8,6 +8,7 @@ on:
       - 'Assets/**'
       - 'Packages/**'
       - 'ProjectSettings/**'
+      - 'Tools/**'
       - '.github/workflows/**'
 
 permissions:
