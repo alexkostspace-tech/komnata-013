@@ -25,6 +25,13 @@ public sealed class Room013BuildValidation : IPreprocessBuildWithReport
         if (report.summary.platform != BuildTarget.Android)
             return;
 
+        // Diagnostic compatibility fallback: force OpenGL ES 3 on Android.
+        // The device screenshot showed Vulkan while the scene stayed black;
+        // testing GLES3 isolates a Vulkan/driver path issue from the URP scene setup.
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+        Debug.Log("Room013: Android graphics API forced to OpenGLES3 for render-path diagnosis.");
+
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         Room013FoundationSetup.EnsureUrpAssetsForBuild();
 
