@@ -8,8 +8,10 @@ using UnityEngine.Rendering.Universal;
 public static class Room013FoundationSetup
 {
     private const string SettingsFolder = "Assets/Settings";
+    private const string ResourcesFolder = "Assets/Resources";
     private const string RendererPath = SettingsFolder + "/Room013_UniversalRenderer.asset";
     private const string PipelinePath = SettingsFolder + "/Room013_URP_Android.asset";
+    private const string ShaderCollectionPath = ResourcesFolder + "/Room013RuntimeShaders.shadervariants";
 
     static Room013FoundationSetup()
     {
@@ -28,8 +30,18 @@ public static class Room013FoundationSetup
 
     private static void EnsureRuntimeShadersIncluded()
     {
-        // Materials are created by Shader.Find at runtime. Preserve these shaders in
-        // Android builds so Unity's shader stripper cannot remove every room surface.
+        // ShaderVariantCollection is a supported Unity 6 way to retain shaders
+        // referenced dynamically by Shader.Find without using removed GraphicsSettings APIs.
+        if (!AssetDatabase.IsValidFolder(ResourcesFolder))
+            AssetDatabase.CreateFolder("Assets", "Resources");
+
+        var collection = AssetDatabase.LoadAssetAtPath<ShaderVariantCollection>(ShaderCollectionPath);
+        if (collection == null)
+        {
+            collection = new ShaderVariantCollection();
+            AssetDatabase.CreateAsset(collection, ShaderCollectionPath);
+        }
+
         string[] requiredNames =
         {
             "Universal Render Pipeline/Lit",
@@ -37,7 +49,6 @@ public static class Room013FoundationSetup
             "Universal Render Pipeline/Particles/Unlit"
         };
 
-        var included = new System.Collections.Generic.List<Shader>(GraphicsSettings.alwaysIncludedShaders);
         foreach (string shaderName in requiredNames)
         {
             Shader shader = Shader.Find(shaderName);
@@ -46,12 +57,15 @@ public static class Room013FoundationSetup
                 Debug.LogError("[Room013] Required runtime shader not found in Editor: " + shaderName);
                 continue;
             }
-            if (!included.Contains(shader))
-                included.Add(shader);
+
+            var variant = new ShaderVariantCollection.ShaderVariant(
+                shader, PassType.ScriptableRenderPipeline);
+            if (!collection.Contains(variant))
+                collection.Add(variant);
         }
 
-        GraphicsSettings.alwaysIncludedShaders = included.ToArray();
-        Debug.Log("[Room013] Runtime URP shaders preserved: " + included.Count);
+        EditorUtility.SetDirty(collection);
+        Debug.Log("[Room013] Runtime URP shader variants retained: " + collection.shaderCount);
     }
 
     private static void EnsureUrpAssets()
