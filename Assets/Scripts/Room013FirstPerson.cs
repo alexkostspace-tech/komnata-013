@@ -8,6 +8,9 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 public class Room013FirstPerson : MonoBehaviour
 {
+    // Only one controller may own touch input, render callbacks and the HUD.
+    static Room013FirstPerson instance;
+    bool ownsRuntimeHooks;
     [Header("Mobile adventure controls")]
     public float lookSensitivity = 0.16f;
     public float stopDistance = 0.22f;
@@ -41,6 +44,16 @@ public class Room013FirstPerson : MonoBehaviour
 
     void Awake()
     {
+        if (instance != null && instance != this)
+        {
+            Debug.LogWarning("Room013: duplicate first-person controller removed: " + gameObject.name);
+            enabled = false;
+            Destroy(this);
+            return;
+        }
+        instance = this;
+        ownsRuntimeHooks = true;
+
         agent = GetComponent<NavMeshAgent>();
         if (Room013GameProgress.Instance != null)
         {
@@ -94,10 +107,12 @@ public class Room013FirstPerson : MonoBehaviour
 
     void OnDestroy()
     {
+        if (!ownsRuntimeHooks) return;
         RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
         Camera.onPreRender -= OnCameraPreRender;
         if (EnhancedTouchSupport.enabled)
             EnhancedTouchSupport.Disable();
+        if (instance == this) instance = null;
     }
 
     void Update()
