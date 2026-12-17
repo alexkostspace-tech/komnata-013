@@ -288,7 +288,7 @@ public class Room013FirstPerson : MonoBehaviour
     void Look(float dx, float dy)
     {
         transform.Rotate(Vector3.up, dx, Space.World);
-        pitch = Mathf.Clamp(pitch - dy, -72f, 68f);
+        // Keep the view inside the room: large upward swipes must not point the camera into the empty sky.\n        pitch = Mathf.Clamp(pitch - dy, -25f, 45f);
         view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
