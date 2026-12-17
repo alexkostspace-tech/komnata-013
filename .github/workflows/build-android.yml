@@ -1,7 +1,6 @@
 name: Build Android APK (Unity 6)
 
 on:
-  workflow_dispatch:
   push:
     branches: [foundation/free-unity6-urp-mobile]
     paths:
