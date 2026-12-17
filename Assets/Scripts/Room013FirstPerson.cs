@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.EnhancedTouch;
+using UnityEngine.Rendering;
 using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -28,6 +29,10 @@ public class Room013FirstPerson : MonoBehaviour
     bool doorOpened;
     int lastScreenWidth;
     int lastScreenHeight;
+    static int srpBeginCameraCount;
+    static int cameraPreRenderCount;
+    int runtimeRendererCount;
+    string graphicsShaderStatus;
 
     public int Found => found;
     public bool DoorUnlocked => doorUnlocked;
@@ -50,6 +55,11 @@ public class Room013FirstPerson : MonoBehaviour
         }
 
         EnhancedTouchSupport.Enable();
+        RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+        Camera.onPreRender += OnCameraPreRender;
+        runtimeRendererCount = FindObjectsOfType<Renderer>().Length;
+        Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
+        graphicsShaderStatus = litShader == null ? "MISSING" : (litShader.isSupported ? "OK" : "UNSUPPORTED");
         view = activeCamera.transform;
         activeCamera.enabled = true;
         activeCamera.rect = new Rect(0f, 0f, 1f, 1f);
@@ -70,8 +80,20 @@ public class Room013FirstPerson : MonoBehaviour
         Debug.Log("Room013: Input System Enhanced Touch + NavMesh movement ready. Screen=" + Screen.width + "x" + Screen.height);
     }
 
+    static void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
+    {
+        if (camera != null && camera.name == "Main Camera") srpBeginCameraCount++;
+    }
+
+    static void OnCameraPreRender(Camera camera)
+    {
+        if (camera != null && camera.name == "Main Camera") cameraPreRenderCount++;
+    }
+
     void OnDestroy()
     {
+        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+        Camera.onPreRender -= OnCameraPreRender;
         if (EnhancedTouchSupport.enabled)
             EnhancedTouchSupport.Disable();
     }
@@ -334,6 +356,32 @@ public class Room013FirstPerson : MonoBehaviour
         clueStyle.fontStyle = FontStyle.Bold;
         clueStyle.normal.textColor = new Color(0.94f, 0.91f, 0.84f, 1f);
         GUI.Label(new Rect(margin + 4f, margin + headerHeight + 8f * scale, 180f * scale, 24f * scale), "УЛИКИ   " + found + " / 3", clueStyle);
+
+        // Temporary on-device diagnostics: distinguishes a missing URP pipeline,
+        // unsupported shader, and a camera that never enters the render loop.
+        RenderPipelineAsset currentPipeline = GraphicsSettings.currentRenderPipeline;
+        RenderPipelineAsset qualityPipeline = QualitySettings.renderPipeline;
+        string currentName = currentPipeline == null ? "BUILTIN/NULL" : currentPipeline.GetType().Name;
+        string qualityName = qualityPipeline == null ? "NULL" : qualityPipeline.GetType().Name;
+        GUIStyle debugStyle = new GUIStyle(GUI.skin.label);
+        debugStyle.fontSize = Mathf.RoundToInt(9f * scale);
+        debugStyle.normal.textColor = Color.white;
+        debugStyle.wordWrap = false;
+        float debugY = height - 112f * scale;
+        GUI.color = new Color(0.015f, 0.02f, 0.03f, 0.88f);
+        GUI.Box(new Rect(margin, debugY, width - margin * 2f, 104f * scale), GUIContent.none);
+        GUI.color = Color.white;
+        string cameraStatus = activeCamera != null && activeCamera.isActiveAndEnabled ? "ON" : "OFF";
+        GUI.Label(new Rect(margin + 8f, debugY + 4f * scale, width - margin * 2f - 16f, 17f * scale),
+            "DBG CAM=" + cameraStatus + " " + Screen.width + "x" + Screen.height + " PX=" + (activeCamera != null ? activeCamera.pixelWidth + "x" + activeCamera.pixelHeight : "none"), debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 22f * scale, width - margin * 2f - 16f, 17f * scale),
+            "RP=" + currentName + " Q=" + qualityName, debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 40f * scale, width - margin * 2f - 16f, 17f * scale),
+            "GPU=" + SystemInfo.graphicsDeviceType + " SHADER_LIT=" + graphicsShaderStatus, debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 58f * scale, width - margin * 2f - 16f, 17f * scale),
+            "RENDERERS=" + runtimeRendererCount + " SRP_CAM=" + srpBeginCameraCount + " PRE_CAM=" + cameraPreRenderCount, debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 76f * scale, width - margin * 2f - 16f, 17f * scale),
+            "CAM_POS=" + (activeCamera != null ? activeCamera.transform.position.ToString("F1") : "none") + " FWD=" + (activeCamera != null ? activeCamera.transform.forward.ToString("F1") : "none"), debugStyle);
 
         GUI.EndGroup();
     }
