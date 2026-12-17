@@ -1,26 +1,30 @@
 using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.EnhancedTouch;
+using UnityEngine.Rendering;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
-[RequireComponent(typeof(CharacterController))]
 public class Room013FirstPerson : MonoBehaviour
 {
+    // Only one controller may own touch input, render callbacks and the HUD.
+    static Room013FirstPerson instance;
+    bool ownsRuntimeHooks;
     [Header("Mobile adventure controls")]
-    public float moveSpeed = 2.15f;
     public float lookSensitivity = 0.16f;
     public float stopDistance = 0.22f;
     public float interactionDistance = 1.35f;
 
-    CharacterController motor;
+    NavMeshAgent agent;
     Transform view;
     Camera activeCamera;
     Vector2 touchStart;
     Vector2 touchLast;
     int activeFinger = -1;
     bool gestureMoved;
-    Vector3 moveTarget;
-    bool moving;
     Component pendingInteraction;
     float pitch = 14f;
-    float verticalSpeed;
     float messageUntil;
     string message = "Осмотритесь. Коснитесь пола, чтобы пройти, и предмета, чтобы изучить его.";
     int found;
@@ -28,6 +32,11 @@ public class Room013FirstPerson : MonoBehaviour
     bool doorOpened;
     int lastScreenWidth;
     int lastScreenHeight;
+    static int srpBeginCameraCount;
+    static int srpAnyCameraCount;
+    static int cameraPreRenderCount;
+    int runtimeRendererCount;
+    string graphicsShaderStatus;
 
     public int Found => found;
     public bool DoorUnlocked => doorUnlocked;
@@ -35,15 +44,36 @@ public class Room013FirstPerson : MonoBehaviour
 
     void Awake()
     {
-        motor = GetComponent<CharacterController>();
-        activeCamera = GetComponentInChildren<Camera>();
-        if (activeCamera == null)
+        if (instance != null && instance != this)
         {
-            Debug.LogError("Room013: player camera is missing.");
+            Debug.LogWarning("Room013: duplicate first-person controller removed: " + gameObject.name);
+            enabled = false;
+            Destroy(this);
+            return;
+        }
+        instance = this;
+        ownsRuntimeHooks = true;
+
+        agent = GetComponent<NavMeshAgent>();
+        if (Room013GameProgress.Instance != null)
+        {
+            found = Room013GameProgress.Instance.DiscoveredCount;
+            doorUnlocked = found >= 3;
+        }
+        activeCamera = GetComponentInChildren<Camera>();
+        if (activeCamera == null || agent == null)
+        {
+            Debug.LogError("Room013: player camera or NavMeshAgent is missing.");
             enabled = false;
             return;
         }
 
+        EnhancedTouchSupport.Enable();
+        RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+        Camera.onPreRender += OnCameraPreRender;
+        runtimeRendererCount = FindObjectsOfType<Renderer>().Length;
+        Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
+        graphicsShaderStatus = litShader == null ? "MISSING" : (litShader.isSupported ? "OK" : "UNSUPPORTED");
         view = activeCamera.transform;
         activeCamera.enabled = true;
         activeCamera.rect = new Rect(0f, 0f, 1f, 1f);
@@ -55,10 +85,34 @@ public class Room013FirstPerson : MonoBehaviour
         lastScreenHeight = Screen.height;
         view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
 
+        agent.updateRotation = true;
+        agent.updateUpAxis = true;
+        agent.isStopped = true;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = false;
         messageUntil = Time.time + 8f;
-        Debug.Log("Room013: mobile tap-and-swipe controls ready. Screen=" + Screen.width + "x" + Screen.height);
+        Debug.Log("Room013: Input System Enhanced Touch + NavMesh movement ready. Screen=" + Screen.width + "x" + Screen.height);
+    }
+
+    static void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
+    {
+        srpAnyCameraCount++;
+        if (camera != null && camera.name == "Main Camera") srpBeginCameraCount++;
+    }
+
+    static void OnCameraPreRender(Camera camera)
+    {
+        if (camera != null && camera.name == "Main Camera") cameraPreRenderCount++;
+    }
+
+    void OnDestroy()
+    {
+        if (!ownsRuntimeHooks) return;
+        RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+        Camera.onPreRender -= OnCameraPreRender;
+        if (EnhancedTouchSupport.enabled)
+            EnhancedTouchSupport.Disable();
+        if (instance == this) instance = null;
     }
 
     void Update()
@@ -74,42 +128,42 @@ public class Room013FirstPerson : MonoBehaviour
         }
 
         HandleTouch();
-        MoveToTarget();
+        UpdateNavigation();
     }
 
     void HandleTouch()
     {
-        for (int i = 0; i < Input.touchCount; i++)
+        foreach (var touch in Touch.activeTouches)
         {
-            Touch touch = Input.GetTouch(i);
+            int fingerId = touch.finger.index;
+            Vector2 position = touch.screenPosition;
 
             if (touch.phase == TouchPhase.Began && activeFinger < 0)
             {
-                activeFinger = touch.fingerId;
-                touchStart = touch.position;
-                touchLast = touch.position;
+                activeFinger = fingerId;
+                touchStart = position;
+                touchLast = position;
                 gestureMoved = false;
             }
-            else if (touch.fingerId == activeFinger)
+            else if (fingerId == activeFinger)
             {
                 if (touch.phase == TouchPhase.Moved)
                 {
-                    Vector2 delta = touch.position - touchLast;
-                    if ((touch.position - touchStart).sqrMagnitude > 20f * 20f)
+                    Vector2 delta = position - touchLast;
+                    if ((position - touchStart).sqrMagnitude > 20f * 20f)
                         gestureMoved = true;
 
                     if (gestureMoved)
                     {
-                        moving = false;
-                        pendingInteraction = null;
+                        StopNavigation();
                         Look(delta.x * lookSensitivity, delta.y * lookSensitivity);
                     }
-                    touchLast = touch.position;
+                    touchLast = position;
                 }
                 else if (touch.phase == TouchPhase.Ended)
                 {
-                    if (!gestureMoved && (touch.position - touchStart).sqrMagnitude < 20f * 20f)
-                        HandleTap(touch.position);
+                    if (!gestureMoved && (position - touchStart).sqrMagnitude < 20f * 20f)
+                        HandleTap(position);
                     activeFinger = -1;
                 }
                 else if (touch.phase == TouchPhase.Canceled)
@@ -145,15 +199,36 @@ public class Room013FirstPerson : MonoBehaviour
 
         if (hit.collider.gameObject.name == "Floor")
         {
-            moving = true;
             pendingInteraction = null;
-            moveTarget = hit.point;
-            moveTarget.y = transform.position.y;
+            MoveTo(hit.point);
             ShowMessage(" ");
             return;
         }
 
         ShowMessage("Это пока нельзя осмотреть.");
+    }
+
+    void MoveTo(Vector3 destination)
+    {
+        if (!agent.isOnNavMesh)
+        {
+            ShowMessage("Навигация ещё не готова. Попробуйте немного позже.");
+            return;
+        }
+
+        if (NavMesh.SamplePosition(destination, out NavMeshHit navHit, 1.5f, NavMesh.AllAreas))
+        {
+            agent.isStopped = false;
+            if (!agent.SetDestination(navHit.position))
+            {
+                StopNavigation();
+                ShowMessage("Не удалось построить маршрут.");
+            }
+        }
+        else
+        {
+            ShowMessage("Туда нельзя пройти.");
+        }
     }
 
     void ApproachObject(Transform target, Component interaction)
@@ -167,51 +242,48 @@ public class Room013FirstPerson : MonoBehaviour
         }
 
         flatDirection.Normalize();
-        moveTarget = target.position - flatDirection * interactionDistance;
-        moveTarget.y = transform.position.y;
-        pendingInteraction = interaction;
-        moving = true;
-    }
-
-    void MoveToTarget()
-    {
-        Vector3 gravity = Vector3.up * verticalSpeed;
-        if (motor.isGrounded) verticalSpeed = -1f;
-        else verticalSpeed -= 18f * Time.deltaTime;
-
-        if (!moving)
+        Vector3 desiredPoint = target.position - flatDirection * interactionDistance;
+        if (!NavMesh.SamplePosition(desiredPoint, out NavMeshHit navHit, 2f, NavMesh.AllAreas))
         {
-            motor.Move(gravity * Time.deltaTime);
+            ShowMessage("К этому предмету сейчас не подобраться.");
             return;
         }
 
-        Vector3 offset = moveTarget - transform.position;
-        offset.y = 0f;
-        float distance = offset.magnitude;
+        pendingInteraction = interaction;
+        MoveTo(navHit.position);
+    }
 
-        if (distance <= stopDistance)
+    void UpdateNavigation()
+    {
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh || agent.isStopped)
+            return;
+
+        if (agent.pathPending) return;
+
+        if (agent.pathStatus == NavMeshPathStatus.PathInvalid)
         {
-            moving = false;
+            StopNavigation();
+            pendingInteraction = null;
+            ShowMessage("Не удалось найти свободный путь.");
+            return;
+        }
+
+        if (agent.remainingDistance <= Mathf.Max(agent.stoppingDistance, stopDistance))
+        {
+            StopNavigation();
             if (pendingInteraction != null)
             {
                 Component interaction = pendingInteraction;
                 pendingInteraction = null;
                 PerformInteraction(interaction);
             }
-            return;
         }
+    }
 
-        Vector3 direction = offset / Mathf.Max(distance, 0.001f);
-        Vector3 motion = direction * moveSpeed;
-        motor.Move((motion + gravity) * Time.deltaTime);
-
-        // Stop safely if a wall or piece of furniture blocks the direct route.
-        if (motor.velocity.sqrMagnitude < 0.015f && distance > stopDistance + 0.25f)
-        {
-            moving = false;
-            pendingInteraction = null;
-            ShowMessage("Путь перекрыт. Попробуйте выбрать точку поближе.");
-        }
+    void StopNavigation()
+    {
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+            agent.isStopped = true;
     }
 
     void PerformInteraction(Component interaction)
@@ -225,15 +297,13 @@ public class Room013FirstPerson : MonoBehaviour
 
         Room013Door door = interaction as Room013Door;
         if (door != null)
-        {
             door.TryOpen(this);
-        }
     }
 
     void Look(float dx, float dy)
     {
         transform.Rotate(Vector3.up, dx, Space.World);
-        pitch = Mathf.Clamp(pitch - dy, -72f, 68f);
+        // Keep the view inside the room: large upward swipes must not point the camera into the empty sky.\n        pitch = Mathf.Clamp(pitch - dy, -25f, 45f);
         view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 
@@ -303,6 +373,32 @@ public class Room013FirstPerson : MonoBehaviour
         clueStyle.fontStyle = FontStyle.Bold;
         clueStyle.normal.textColor = new Color(0.94f, 0.91f, 0.84f, 1f);
         GUI.Label(new Rect(margin + 4f, margin + headerHeight + 8f * scale, 180f * scale, 24f * scale), "УЛИКИ   " + found + " / 3", clueStyle);
+
+        // Temporary on-device diagnostics: distinguishes a missing URP pipeline,
+        // unsupported shader, and a camera that never enters the render loop.
+        RenderPipelineAsset currentPipeline = GraphicsSettings.currentRenderPipeline;
+        RenderPipelineAsset qualityPipeline = QualitySettings.renderPipeline;
+        string currentName = currentPipeline == null ? "BUILTIN/NULL" : currentPipeline.GetType().Name;
+        string qualityName = qualityPipeline == null ? "NULL" : qualityPipeline.GetType().Name;
+        GUIStyle debugStyle = new GUIStyle(GUI.skin.label);
+        debugStyle.fontSize = Mathf.RoundToInt(9f * scale);
+        debugStyle.normal.textColor = Color.white;
+        debugStyle.wordWrap = false;
+        float debugY = height - 112f * scale;
+        GUI.color = new Color(0.015f, 0.02f, 0.03f, 0.88f);
+        GUI.Box(new Rect(margin, debugY, width - margin * 2f, 104f * scale), GUIContent.none);
+        GUI.color = Color.white;
+        string cameraStatus = activeCamera != null && activeCamera.isActiveAndEnabled ? "ON" : "OFF";
+        GUI.Label(new Rect(margin + 8f, debugY + 4f * scale, width - margin * 2f - 16f, 17f * scale),
+            "DBG CAM=" + cameraStatus + " " + Screen.width + "x" + Screen.height + " PX=" + (activeCamera != null ? activeCamera.pixelWidth + "x" + activeCamera.pixelHeight : "none"), debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 22f * scale, width - margin * 2f - 16f, 17f * scale),
+            "RP=" + currentName + " Q=" + qualityName, debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 40f * scale, width - margin * 2f - 16f, 17f * scale),
+            "GPU=" + SystemInfo.graphicsDeviceType + " SHADER_LIT=" + graphicsShaderStatus, debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 58f * scale, width - margin * 2f - 16f, 17f * scale),
+            "RENDERERS=" + runtimeRendererCount + " SRP_ANY=" + srpAnyCameraCount + " MAIN=" + srpBeginCameraCount + " PRE_CAM=" + cameraPreRenderCount, debugStyle);
+        GUI.Label(new Rect(margin + 8f, debugY + 76f * scale, width - margin * 2f - 16f, 17f * scale),
+            "CAM_POS=" + (activeCamera != null ? activeCamera.transform.position.ToString("F1") : "none") + " FWD=" + (activeCamera != null ? activeCamera.transform.forward.ToString("F1") : "none"), debugStyle);
 
         GUI.EndGroup();
     }
