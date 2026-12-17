@@ -25,6 +25,7 @@ def main():
         "com.unity.render-pipelines.universal": "17.0.3",
         "com.unity.inputsystem": "1.8.0",
         "com.unity.ai.navigation": "2.0.9",
+        "com.unity.modules.particlesystem": "1.0.0",
     }
     for package, version in expected.items():
         require(deps.get(package) == version, "Unexpected package version: " + package)
