@@ -27,8 +27,12 @@ public class Room013Bootstrap : MonoBehaviour
         var runtimePipeline = Resources.Load<UniversalRenderPipelineAsset>("Room013_URP_Android");
         if (runtimePipeline != null)
         {
+            // Assign both the project default and active quality override before
+            // any runtime camera is created. This keeps the player on the same
+            // URP asset regardless of the device's selected quality tier.
+            GraphicsSettings.defaultRenderPipeline = runtimePipeline;
             QualitySettings.renderPipeline = runtimePipeline;
-            Debug.Log("Room013: runtime URP explicitly assigned from Resources.");
+            Debug.Log("Room013: runtime URP explicitly assigned to GraphicsSettings and QualitySettings.");
         }
         else
         {
