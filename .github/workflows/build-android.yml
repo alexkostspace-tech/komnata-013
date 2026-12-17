@@ -11,7 +11,7 @@ on:
       - 'Tools/**'
       - '.github/workflows/build-android.yml'
   push:
-    branches: [main]
+    branches: [main, foundation/free-unity6-urp-mobile]
     paths:
       - 'Assets/**'
       - 'Packages/**'
