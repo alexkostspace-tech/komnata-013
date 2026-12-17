@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Unity.AI.Navigation;
 using UnityEngine.AI;
 
@@ -20,6 +21,19 @@ public class Room013Bootstrap : MonoBehaviour
         Screen.autorotateToLandscapeRight = false;
         Screen.orientation = ScreenOrientation.Portrait;
         Application.targetFrameRate = 60;
+
+        // Explicitly activate the bundled URP asset before any scene camera is created.
+        // This avoids relying solely on generated Editor ProjectSettings on Android.
+        var runtimePipeline = Resources.Load<UniversalRenderPipelineAsset>("Room013_URP_Android");
+        if (runtimePipeline != null)
+        {
+            QualitySettings.renderPipeline = runtimePipeline;
+            Debug.Log("Room013: runtime URP explicitly assigned from Resources.");
+        }
+        else
+        {
+            Debug.LogError("Room013: runtime URP asset missing from Resources.");
+        }
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

@@ -10,7 +10,7 @@ public static class Room013FoundationSetup
     private const string SettingsFolder = "Assets/Settings";
     private const string ResourcesFolder = "Assets/Resources";
     private const string RendererPath = SettingsFolder + "/Room013_UniversalRenderer.asset";
-    private const string PipelinePath = SettingsFolder + "/Room013_URP_Android.asset";
+    private const string PipelinePath = ResourcesFolder + "/Room013_URP_Android.asset";
     private const string ShaderCollectionPath = ResourcesFolder + "/Room013RuntimeShaders.shadervariants";
 
     static Room013FoundationSetup()

@@ -30,6 +30,7 @@ public class Room013FirstPerson : MonoBehaviour
     int lastScreenWidth;
     int lastScreenHeight;
     static int srpBeginCameraCount;
+    static int srpAnyCameraCount;
     static int cameraPreRenderCount;
     int runtimeRendererCount;
     string graphicsShaderStatus;
@@ -82,6 +83,7 @@ public class Room013FirstPerson : MonoBehaviour
 
     static void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
     {
+        srpAnyCameraCount++;
         if (camera != null && camera.name == "Main Camera") srpBeginCameraCount++;
     }
 
@@ -379,7 +381,7 @@ public class Room013FirstPerson : MonoBehaviour
         GUI.Label(new Rect(margin + 8f, debugY + 40f * scale, width - margin * 2f - 16f, 17f * scale),
             "GPU=" + SystemInfo.graphicsDeviceType + " SHADER_LIT=" + graphicsShaderStatus, debugStyle);
         GUI.Label(new Rect(margin + 8f, debugY + 58f * scale, width - margin * 2f - 16f, 17f * scale),
-            "RENDERERS=" + runtimeRendererCount + " SRP_CAM=" + srpBeginCameraCount + " PRE_CAM=" + cameraPreRenderCount, debugStyle);
+            "RENDERERS=" + runtimeRendererCount + " SRP_ANY=" + srpAnyCameraCount + " MAIN=" + srpBeginCameraCount + " PRE_CAM=" + cameraPreRenderCount, debugStyle);
         GUI.Label(new Rect(margin + 8f, debugY + 76f * scale, width - margin * 2f - 16f, 17f * scale),
             "CAM_POS=" + (activeCamera != null ? activeCamera.transform.position.ToString("F1") : "none") + " FWD=" + (activeCamera != null ? activeCamera.transform.forward.ToString("F1") : "none"), debugStyle);
 
