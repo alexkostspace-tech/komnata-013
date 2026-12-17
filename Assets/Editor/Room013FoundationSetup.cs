@@ -26,6 +26,34 @@ public static class Room013FoundationSetup
             throw new System.InvalidOperationException("URP pipeline asset was not created or assigned.");
     }
 
+    private static void EnsureRuntimeShadersIncluded()
+    {
+        // Materials are created by Shader.Find at runtime. Preserve these shaders in
+        // Android builds so Unity's shader stripper cannot remove every room surface.
+        string[] requiredNames =
+        {
+            "Universal Render Pipeline/Lit",
+            "Universal Render Pipeline/Unlit",
+            "Universal Render Pipeline/Particles/Unlit"
+        };
+
+        var included = new System.Collections.Generic.List<Shader>(GraphicsSettings.alwaysIncludedShaders);
+        foreach (string shaderName in requiredNames)
+        {
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null)
+            {
+                Debug.LogError("[Room013] Required runtime shader not found in Editor: " + shaderName);
+                continue;
+            }
+            if (!included.Contains(shader))
+                included.Add(shader);
+        }
+
+        GraphicsSettings.alwaysIncludedShaders = included.ToArray();
+        Debug.Log("[Room013] Runtime URP shaders preserved: " + included.Count);
+    }
+
     private static void EnsureUrpAssets()
     {
         if (EditorApplication.isCompiling || EditorApplication.isUpdating)
@@ -60,6 +88,7 @@ public static class Room013FoundationSetup
         }
 
         GraphicsSettings.defaultRenderPipeline = pipeline;
+        EnsureRuntimeShadersIncluded();
         QualitySettings.renderPipeline = pipeline;
 
         EditorUtility.SetDirty(renderer);
