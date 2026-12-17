@@ -216,9 +216,21 @@ public class Room013Bootstrap : MonoBehaviour
         camera.useOcclusionCulling = false;
         camera.ResetAspect();
 
+        // URP requires explicit per-camera data for a predictable Base-camera path
+        // on Android. Do not rely on implicit camera-data creation at runtime.
+        var urpCameraData = cameraObject.GetComponent<UniversalAdditionalCameraData>();
+        if (urpCameraData == null)
+            urpCameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+        urpCameraData.renderType = CameraRenderType.Base;
+        urpCameraData.SetRenderer(0);
+        urpCameraData.renderPostProcessing = false;
+        urpCameraData.renderShadows = true;
+
         cameraObject.AddComponent<AudioListener>();
         player.AddComponent<Room013FirstPerson>();
-        Debug.Log("Room013: Main Camera and NavMeshAgent created. position=" + camera.transform.position);
+        Debug.Log("Room013: Main Camera and NavMeshAgent created. position=" + camera.transform.position +
+            " URPData=" + (urpCameraData != null) + " renderType=" + urpCameraData.renderType +
+            " rendererIndex=0");
     }
 
     void BuildClues()
