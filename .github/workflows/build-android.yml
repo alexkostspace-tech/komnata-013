@@ -11,7 +11,7 @@ on:
       - 'Tools/**'
       - '.github/workflows/build-android.yml'
   push:
-    branches: [main, 'foundation/**']
+    branches: [main]
     paths:
       - 'Assets/**'
       - 'Packages/**'
