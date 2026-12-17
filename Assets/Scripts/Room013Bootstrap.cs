@@ -66,8 +66,9 @@ public class Room013Bootstrap : MonoBehaviour
         var shader = GetRoomShader();
         if (shader == null)
         {
+            // Keep the renderer enabled: disabling every mesh turns a shader lookup
+            // problem into a completely black room with no visible recovery clue.
             Debug.LogError("Room013: no compatible shader found for " + go.name);
-            renderer.enabled = false;
             return;
         }
 
