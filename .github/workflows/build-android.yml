@@ -3,13 +3,9 @@ name: Build Android APK (Unity 6)
 on:
   workflow_dispatch:
   push:
-    branches: [main, foundation/free-unity6-urp-mobile]
+    branches: [foundation/free-unity6-urp-mobile]
     paths:
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
-      - 'Tools/**'
-      - '.github/workflows/build-android.yml'
+      - '.github/build-apk.trigger'
 
 permissions:
   contents: read
