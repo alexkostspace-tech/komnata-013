@@ -31,6 +31,11 @@ public class Room013Bootstrap : MonoBehaviour
 
     void Start()
     {
+        // The collection lives in Resources so Unity retains dynamically found URP shaders in Android builds.
+        var runtimeShaders = Resources.Load<ShaderVariantCollection>("Room013RuntimeShaders");
+        if (runtimeShaders != null) runtimeShaders.WarmUp();
+        else Debug.LogError("Room013: runtime shader variant collection is missing.");
+
         if (Room013GameProgress.Instance == null)
             new GameObject("PersistentGameProgress").AddComponent<Room013GameProgress>();
 
